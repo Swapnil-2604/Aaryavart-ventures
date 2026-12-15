@@ -1,0 +1,175 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import gsap from 'gsap';
+import { PROJECTS, type ProjectCollection, type ProjectDiscipline, type ProjectItem } from '../data/projects';
+import { MOTION } from '../config/motion';
+import { useLenisScroll } from '../hooks/useLenisScroll';
+import { audioEngine } from '../engine/AudioEngine';
+import { ProjectArtwork } from '../components/ProjectArtwork';
+
+interface ProjectsViewProps {
+  initialCollection?: ProjectCollection | 'all';
+  initialDiscipline?: ProjectDiscipline | 'All';
+  onSelectProject: (project: ProjectItem) => void;
+  reducedMotion: boolean;
+}
+
+const DISCIPLINES: (ProjectDiscipline | 'All')[] = [
+  'All',
+  'Marketing',
+  'Technology',
+  'Films',
+  'AI & Experiment',
+];
+
+export const ProjectsView: React.FC<ProjectsViewProps> = ({
+  initialCollection = 'all',
+  initialDiscipline = 'All',
+  onSelectProject,
+  reducedMotion,
+}) => {
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const gridRef = useRef<HTMLDivElement>(null);
+  const cardRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const [collection, setCollection] = useState<ProjectCollection | 'all'>(initialCollection);
+  const [discipline, setDiscipline] = useState<ProjectDiscipline | 'All'>(initialDiscipline);
+
+  useEffect(() => {
+    setCollection(initialCollection);
+  }, [initialCollection]);
+
+  useEffect(() => {
+    setDiscipline(initialDiscipline);
+  }, [initialDiscipline]);
+
+  const filtered = useMemo(() => {
+    return PROJECTS.filter((p) => {
+      const matchCol = collection === 'all' || p.collection === collection;
+      const matchDisc = discipline === 'All' || p.discipline === discipline;
+      return matchCol && matchDisc;
+    });
+  }, [collection, discipline]);
+
+  const counts = useMemo(() => {
+    const base = PROJECTS.filter((p) => collection === 'all' || p.collection === collection);
+    const map: Record<string, number> = { All: base.length };
+    DISCIPLINES.slice(1).forEach((d) => {
+      map[d] = base.filter((p) => p.discipline === d).length;
+    });
+    return map;
+  }, [collection]);
+
+  // Smooth layout choreography when filters change
+  useEffect(() => {
+    if (reducedMotion || !gridRef.current) return;
+    const cards = Array.from(gridRef.current.children);
+    gsap.fromTo(
+      cards,
+      { opacity: 0, y: 18, scale: 0.97 },
+      { opacity: 1, y: 0, scale: 1, duration: 0.48, stagger: 0.045, ease: MOTION.easeOutExpo }
+    );
+  }, [collection, discipline, reducedMotion]);
+
+  const handleScroll = useCallback(() => {
+    if (reducedMotion) return;
+    const vh = window.innerHeight;
+    cardRefs.current.forEach((card) => {
+      if (!card) return;
+      const rect = card.getBoundingClientRect();
+      const center = rect.top + rect.height / 2;
+      const norm = (center - vh / 2) / (vh * 0.65);
+      const clamped = Math.max(-1.2, Math.min(1.2, norm));
+      const rotateX = clamped * -7.5;
+      const scale = 1 - Math.abs(clamped) * 0.03;
+      card.style.transform = `perspective(1100px) rotateX(${rotateX.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
+    });
+  }, [reducedMotion]);
+
+  useLenisScroll(scrollContainerRef, true, handleScroll);
+
+  return (
+    <section
+      ref={scrollContainerRef}
+      className="view-projects"
+      aria-label="Selected Projects & Original Productions"
+      data-no-drag="true"
+    >
+      <div className="projects-inner">
+        <div className="projects-header">
+          <h1 className="projects-title">Selected Projects</h1>
+
+          <div className="projects-collection-tabs" role="tablist" aria-label="Project Collection">
+            {(
+              [
+                { id: 'all', label: 'All Work' },
+                { id: 'client', label: 'Client Projects' },
+                { id: 'original', label: 'Original Productions' },
+              ] as { id: ProjectCollection | 'all'; label: string }[]
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={collection === tab.id}
+                className={`collection-pill ${collection === tab.id ? 'is-active' : ''}`}
+                onClick={() => {
+                  audioEngine.playClick();
+                  setCollection(tab.id);
+                }}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="projects-filter-bar" role="group" aria-label="Filter by discipline">
+            {DISCIPLINES.map((d) => (
+              <button
+                key={d}
+                type="button"
+                className={`filter-pill ${discipline === d ? 'is-active' : ''}`}
+                onClick={() => {
+                  audioEngine.playClick();
+                  setDiscipline(d);
+                }}
+              >
+                <span>{d}</span>
+                <span className="filter-pill__count">{counts[d] ?? 0}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div ref={gridRef} className="projects-grid">
+          {filtered.map((project, idx) => (
+            <button
+              key={project.id}
+              ref={(el) => {
+                cardRefs.current[idx] = el;
+              }}
+              type="button"
+              className="project-card"
+              onClick={() => {
+                audioEngine.playClick();
+                onSelectProject(project);
+              }}
+              onMouseEnter={() => audioEngine.playHover()}
+            >
+              <div className="project-card__media">
+                <ProjectArtwork project={project} />
+                <span className="project-card__badge">{project.aspectLabel}</span>
+              </div>
+
+              <div className="project-card__meta">
+                <div>
+                  <h2 className="project-card__title">{project.title}</h2>
+                  <p className="project-card__subtitle">{project.subtitle}</p>
+                </div>
+                <span className="project-card__arrow" aria-hidden="true">↘</span>
+              </div>
+            </button>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+};
