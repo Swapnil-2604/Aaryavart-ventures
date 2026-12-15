@@ -1,4 +1,5 @@
 import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
+import { SpeedInsights } from '@vercel/speed-insights/react';
 import type { RouteId } from './config/tokens';
 import { getProjectSlugFromSearch, pathToRoute, routeToPath } from './config/routes';
 import type { ProjectCollection, ProjectDiscipline, ProjectItem } from './data/projects';
@@ -310,6 +311,7 @@ export const App: React.FC = () => {
           </Suspense>
         </>
       )}
+      <SpeedInsights />
     </div>
   );
 };

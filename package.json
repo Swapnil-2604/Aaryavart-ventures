@@ -9,6 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@vercel/speed-insights": "^2.1.1",
     "gsap": "^3.12.5",
     "lenis": "^1.1.18",
     "lucide-react": "^0.468.0",
