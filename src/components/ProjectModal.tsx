@@ -13,6 +13,9 @@ interface ProjectModalProps {
   reducedMotion: boolean;
 }
 
+const FOCUSABLE_SELECTOR =
+  'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
 export const ProjectModal: React.FC<ProjectModalProps> = ({
   project,
   onClose,
@@ -22,11 +25,27 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
 }) => {
   const overlayRef = useRef<HTMLDivElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
+  const wasOpenRef = useRef(false);
+
+  // Capture opener on open; restore focus on close
+  useEffect(() => {
+    if (project && !wasOpenRef.current) {
+      openerRef.current = document.activeElement as HTMLElement | null;
+      wasOpenRef.current = true;
+      closeBtnRef.current?.focus();
+    } else if (!project && wasOpenRef.current) {
+      wasOpenRef.current = false;
+      const opener = openerRef.current;
+      openerRef.current = null;
+      if (opener && opener.isConnected) {
+        requestAnimationFrame(() => opener.focus());
+      }
+    }
+  }, [project]);
 
   useEffect(() => {
-    if (!project) return;
-    closeBtnRef.current?.focus();
-    if (!overlayRef.current || reducedMotion) return;
+    if (!project || !overlayRef.current || reducedMotion) return;
     gsap.fromTo(
       overlayRef.current,
       { opacity: 0, y: 24 },
@@ -34,19 +53,54 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
     );
   }, [project, reducedMotion]);
 
+  // Escape-to-close + Tab / Shift+Tab focus trap
   useEffect(() => {
     if (!project) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+        return;
+      }
+
+      if (e.key === 'Tab' && overlayRef.current) {
+        const focusables = Array.from(
+          overlayRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
+        ).filter((el) => el.offsetParent !== null);
+
+        if (focusables.length === 0) return;
+
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        const active = document.activeElement as HTMLElement | null;
+
+        if (!overlayRef.current.contains(active)) {
+          e.preventDefault();
+          first.focus();
+          return;
+        }
+
+        if (e.shiftKey && active === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && active === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
   }, [project, onClose]);
 
   if (!project) return null;
 
   const currentIndex = allProjects.findIndex((p) => p.id === project.id);
-  const nextProject = allProjects[(currentIndex + 1) % allProjects.length];
+  const safeIndex = currentIndex >= 0 ? currentIndex : 0;
+  const prevProject =
+    allProjects[(safeIndex - 1 + allProjects.length) % allProjects.length];
+  const nextProject = allProjects[(safeIndex + 1) % allProjects.length];
 
   return (
     <div
@@ -54,7 +108,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
       className="project-modal"
       role="dialog"
       aria-modal="true"
-      aria-label={project.title}
+      aria-labelledby="project-modal-title"
       data-no-drag="true"
     >
       <div className="project-modal__header">
@@ -98,7 +152,9 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
 
         <div className="project-modal__content">
           <div className="project-modal__left">
-            <h2 className="project-modal__title">{project.title}</h2>
+            <h2 id="project-modal-title" className="project-modal__title">
+              {project.title}
+            </h2>
             <p className="project-modal__subtitle">{project.subtitle}</p>
             <p className="project-modal__summary">{project.shortDescription}</p>
 
@@ -160,18 +216,32 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
               </div>
             )}
 
-            {nextProject && nextProject.id !== project.id && (
-              <button
-                type="button"
-                className="project-modal__next"
-                onClick={() => {
-                  audioEngine.playClick();
-                  onSelectProject(nextProject);
-                }}
-              >
-                <span className="project-modal__next-label">NEXT PROJECT ↘</span>
-                <span className="project-modal__next-title">{nextProject.title}</span>
-              </button>
+            {allProjects.length > 1 && (
+              <nav className="project-modal__pager" aria-label="Project Navigation">
+                <button
+                  type="button"
+                  className="project-modal__next project-modal__prev"
+                  onClick={() => {
+                    audioEngine.playClick();
+                    onSelectProject(prevProject);
+                  }}
+                >
+                  <span className="project-modal__next-label">↙ PREVIOUS PROJECT</span>
+                  <span className="project-modal__next-title">{prevProject.title}</span>
+                </button>
+
+                <button
+                  type="button"
+                  className="project-modal__next"
+                  onClick={() => {
+                    audioEngine.playClick();
+                    onSelectProject(nextProject);
+                  }}
+                >
+                  <span className="project-modal__next-label">NEXT PROJECT ↘</span>
+                  <span className="project-modal__next-title">{nextProject.title}</span>
+                </button>
+              </nav>
             )}
           </div>
         </div>
