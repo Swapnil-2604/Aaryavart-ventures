@@ -1,6 +1,7 @@
 import React from 'react';
 import type { RouteId } from '../config/tokens';
 import { audioEngine } from '../engine/AudioEngine';
+import { BrandMark } from './BrandMark';
 
 interface SiteFooterProps {
   onNavigate: (route: RouteId) => void;
@@ -18,7 +19,10 @@ export const SiteFooter: React.FC<SiteFooterProps> = ({ onNavigate, onScrollToAb
       <div className="site-footer__inner">
         <div className="site-footer__brand">
           <p className="site-footer__logo">
-            <strong>aaryavart</strong> ventures®
+            <BrandMark size={28} />
+            <span>
+              <strong>aaryavart</strong> ventures®
+            </span>
           </p>
           <p className="site-footer__tagline">
             Digital Marketing · Technology &amp; Web Development · Films &amp; Creative Production

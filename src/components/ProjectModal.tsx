@@ -16,6 +16,9 @@ interface ProjectModalProps {
 const FOCUSABLE_SELECTOR =
   'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+const formatIndex = (idx: number, total: number) =>
+  `${String(idx + 1).padStart(2, '0')} / ${String(total).padStart(2, '0')}`;
+
 export const ProjectModal: React.FC<ProjectModalProps> = ({
   project,
   onClose,
@@ -45,12 +48,36 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
   }, [project]);
 
   useEffect(() => {
-    if (!project || !overlayRef.current || reducedMotion) return;
-    gsap.fromTo(
-      overlayRef.current,
-      { opacity: 0, y: 24 },
-      { opacity: 1, y: 0, duration: 0.55, ease: MOTION.easeOutExpo }
-    );
+    if (!project || !overlayRef.current) return;
+    overlayRef.current.scrollTo({ top: 0 });
+    if (reducedMotion) return;
+
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        overlayRef.current,
+        { opacity: 0 },
+        { opacity: 1, duration: 0.38, ease: MOTION.easeOutQuart }
+      );
+      gsap.fromTo(
+        '.project-modal__hero-visual',
+        { opacity: 0, y: 20, scale: 0.985 },
+        { opacity: 1, y: 0, scale: 1, duration: MOTION.revealDuration, ease: MOTION.easeOutExpo }
+      );
+      gsap.fromTo(
+        '.project-modal__editorial-reveal',
+        { opacity: 0, y: 16 },
+        {
+          opacity: 1,
+          y: 0,
+          duration: MOTION.revealDuration,
+          stagger: 0.06,
+          delay: 0.08,
+          ease: MOTION.easeOutQuart,
+        }
+      );
+    }, overlayRef);
+
+    return () => ctx.revert();
   }, [project, reducedMotion]);
 
   // Escape-to-close + Tab / Shift+Tab focus trap
@@ -98,9 +125,10 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
 
   const currentIndex = allProjects.findIndex((p) => p.id === project.id);
   const safeIndex = currentIndex >= 0 ? currentIndex : 0;
-  const prevProject =
-    allProjects[(safeIndex - 1 + allProjects.length) % allProjects.length];
-  const nextProject = allProjects[(safeIndex + 1) % allProjects.length];
+  const prevIndex = (safeIndex - 1 + allProjects.length) % allProjects.length;
+  const nextIndex = (safeIndex + 1) % allProjects.length;
+  const prevProject = allProjects[prevIndex];
+  const nextProject = allProjects[nextIndex];
 
   return (
     <div
@@ -111,10 +139,14 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
       aria-labelledby="project-modal-title"
       data-no-drag="true"
     >
-      <div className="project-modal__header">
-        <span className="project-modal__tag">
-          {project.aspectLabel} · {project.ownershipType.toUpperCase()} · {project.year}
-        </span>
+      <header className="project-modal__header">
+        <div className="project-modal__header-meta">
+          <span className="project-modal__index">{formatIndex(safeIndex, allProjects.length)}</span>
+          <span className="project-modal__tag">
+            {project.discipline.toUpperCase()} · {project.ownershipType.toUpperCase()} · {project.year}
+          </span>
+        </div>
+
         <button
           ref={closeBtnRef}
           type="button"
@@ -127,16 +159,17 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
         >
           ×
         </button>
-      </div>
+      </header>
 
       <div className="project-modal__body">
         <div className="project-modal__hero-visual">
-          <ProjectArtwork project={project} sizes="100vw" />
+          <ProjectArtwork project={project} sizes="(max-width: 768px) 100vw, 1180px" />
+          <div className="project-modal__hero-scrim" aria-hidden="true" />
           <div className="project-modal__hero-meta">
             {project.isPlaceholder && (
               <span className="placeholder-badge">PLACEHOLDER VISUAL — READY FOR PRODUCTION ASSET</span>
             )}
-            <span className="project-modal__discipline">{project.discipline}</span>
+            <span className="project-modal__discipline">{project.aspectLabel}</span>
             {project.externalUrl && (
               <a
                 href={project.externalUrl}
@@ -151,7 +184,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
         </div>
 
         <div className="project-modal__content">
-          <div className="project-modal__left">
+          <div className="project-modal__left project-modal__editorial-reveal">
             <h2 id="project-modal-title" className="project-modal__title">
               {project.title}
             </h2>
@@ -194,13 +227,36 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
             )}
           </div>
 
-          <div className="project-modal__right">
-            <h3 className="project-modal__section-label">SERVICES DELIVERED</h3>
-            <ul className="project-modal__deliverables">
-              {project.servicesDelivered.map((d) => (
-                <li key={d}>{d}</li>
-              ))}
-            </ul>
+          <aside className="project-modal__right project-modal__editorial-reveal" aria-label="Project Specifications">
+            <dl className="project-modal__specs">
+              <div className="project-modal__spec-row">
+                <dt>DISCIPLINE</dt>
+                <dd>{project.discipline}</dd>
+              </div>
+              <div className="project-modal__spec-row">
+                <dt>OWNERSHIP</dt>
+                <dd>{project.ownershipType}</dd>
+              </div>
+              <div className="project-modal__spec-row">
+                <dt>YEAR</dt>
+                <dd>{project.year}</dd>
+              </div>
+              {project.categories && project.categories.length > 0 && (
+                <div className="project-modal__spec-row">
+                  <dt>CATEGORIES</dt>
+                  <dd>{project.categories.join(' · ')}</dd>
+                </div>
+              )}
+            </dl>
+
+            <div className="project-modal__rail-section">
+              <h3 className="project-modal__section-label">SERVICES DELIVERED</h3>
+              <ul className="project-modal__deliverables">
+                {project.servicesDelivered.map((d) => (
+                  <li key={d}>{d}</li>
+                ))}
+              </ul>
+            </div>
 
             {project.credits && project.credits.length > 0 && (
               <div className="case-study-credits">
@@ -215,36 +271,52 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                 </dl>
               </div>
             )}
-
-            {allProjects.length > 1 && (
-              <nav className="project-modal__pager" aria-label="Project Navigation">
-                <button
-                  type="button"
-                  className="project-modal__next project-modal__prev"
-                  onClick={() => {
-                    audioEngine.playClick();
-                    onSelectProject(prevProject);
-                  }}
-                >
-                  <span className="project-modal__next-label">↙ PREVIOUS PROJECT</span>
-                  <span className="project-modal__next-title">{prevProject.title}</span>
-                </button>
-
-                <button
-                  type="button"
-                  className="project-modal__next"
-                  onClick={() => {
-                    audioEngine.playClick();
-                    onSelectProject(nextProject);
-                  }}
-                >
-                  <span className="project-modal__next-label">NEXT PROJECT ↘</span>
-                  <span className="project-modal__next-title">{nextProject.title}</span>
-                </button>
-              </nav>
-            )}
-          </div>
+          </aside>
         </div>
+
+        {allProjects.length > 1 && (
+          <nav className="project-modal__pager project-modal__editorial-reveal" aria-label="Project Navigation">
+            <button
+              type="button"
+              className="project-modal__next project-modal__prev"
+              onClick={() => {
+                audioEngine.playClick();
+                onSelectProject(prevProject);
+              }}
+            >
+              <div className="project-modal__pager-top">
+                <span className="project-modal__next-label">PREVIOUS PROJECT</span>
+                <span className="project-modal__pager-num">{formatIndex(prevIndex, allProjects.length)}</span>
+              </div>
+              <div className="project-modal__pager-bottom">
+                <span className="project-modal__pager-arrow project-modal__pager-arrow--prev" aria-hidden="true">
+                  ↙
+                </span>
+                <span className="project-modal__next-title">{prevProject.title}</span>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              className="project-modal__next"
+              onClick={() => {
+                audioEngine.playClick();
+                onSelectProject(nextProject);
+              }}
+            >
+              <div className="project-modal__pager-top">
+                <span className="project-modal__next-label">NEXT PROJECT</span>
+                <span className="project-modal__pager-num">{formatIndex(nextIndex, allProjects.length)}</span>
+              </div>
+              <div className="project-modal__pager-bottom">
+                <span className="project-modal__next-title">{nextProject.title}</span>
+                <span className="project-modal__pager-arrow project-modal__pager-arrow--next" aria-hidden="true">
+                  ↘
+                </span>
+              </div>
+            </button>
+          </nav>
+        )}
       </div>
     </div>
   );

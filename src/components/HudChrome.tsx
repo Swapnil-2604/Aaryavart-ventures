@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import type { RouteId } from '../config/tokens';
 import { audioEngine } from '../engine/AudioEngine';
+import { BrandMark } from './BrandMark';
 
 interface HudChromeProps {
   currentRoute: RouteId;
@@ -64,8 +65,11 @@ export const HudChrome: React.FC<HudChromeProps> = ({
           onMouseEnter={() => audioEngine.playHover()}
           aria-label="Aaryavart Ventures Home"
         >
-          <span className="hud-wordmark__bold">aaryavart</span>
-          <span className="hud-wordmark__thin">ventures®</span>
+          <BrandMark size={24} />
+          <span className="hud-wordmark__text">
+            <span className="hud-wordmark__bold">aaryavart</span>
+            <span className="hud-wordmark__thin">ventures®</span>
+          </span>
         </button>
 
         <nav className="hud-nav" aria-label="Primary Navigation">
