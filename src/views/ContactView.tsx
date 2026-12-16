@@ -142,12 +142,8 @@ export const ContactView: React.FC<ContactViewProps> = ({
     >
       <div className="contact-panel">
         <div className="contact-left">
-          <h2 className="contact-heading">Say hello</h2>
-          <p className="contact-sub">
-            WE LOOK FORWARD
-            <br />
-            TO CREATING WITH YOU
-          </p>
+          <h2 className="contact-heading">Have an idea worth making?</h2>
+          <p className="contact-sub">Tell us what you want to make.</p>
 
           <div className="contact-direct">
             <span className="contact-direct__label">DIRECT STUDIO DESK</span>

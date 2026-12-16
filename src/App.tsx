@@ -16,7 +16,9 @@ import { HudChrome } from './components/HudChrome';
 import { HomeView } from './views/HomeView';
 import { AboutView } from './views/AboutView';
 import { DivisionsView } from './views/DivisionsView';
+import { ProductionView } from './views/ProductionView';
 import { ProjectsView } from './views/ProjectsView';
+import { CollaborationsStrip } from './components/CollaborationsStrip';
 import { ContactView } from './views/ContactView';
 import { SiteFooter } from './components/SiteFooter';
 
@@ -160,33 +162,29 @@ export const App: React.FC = () => {
 
   // Active section tracking via IntersectionObserver
   useEffect(() => {
-    const entriesMap = new Map<RouteId, number>();
+    const ratiosById = new Map<string, number>();
+    const idToRoute: Record<string, RouteId> = {
+      'section-index': 'index',
+      'section-about': 'index',
+      'section-divisions': 'divisions',
+      'section-production': 'divisions',
+      'section-projects': 'projects',
+      'section-contact': 'contact',
+    };
+
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
-          const id = entry.target.id;
-          const mapped: RouteId | null =
-            id === 'section-index' || id === 'section-about'
-              ? 'index'
-              : id === 'section-divisions'
-                ? 'divisions'
-                : id === 'section-projects'
-                  ? 'projects'
-                  : id === 'section-contact'
-                    ? 'contact'
-                    : null;
-          if (mapped) {
-            entriesMap.set(mapped, entry.intersectionRatio);
-          }
+          ratiosById.set(entry.target.id, entry.intersectionRatio);
         });
 
         let bestRoute: RouteId = 'index';
         let bestRatio = -1;
-        (['index', 'divisions', 'projects', 'contact'] as RouteId[]).forEach((r) => {
-          const ratio = entriesMap.get(r) ?? 0;
-          if (ratio > bestRatio) {
+        ratiosById.forEach((ratio, id) => {
+          const route = idToRoute[id];
+          if (route && ratio > bestRatio) {
             bestRatio = ratio;
-            bestRoute = r;
+            bestRoute = route;
           }
         });
 
@@ -200,12 +198,10 @@ export const App: React.FC = () => {
       }
     );
 
-    ['section-index', 'section-about', 'section-divisions', 'section-projects', 'section-contact'].forEach(
-      (id) => {
-        const el = document.getElementById(id);
-        if (el) observer.observe(el);
-      }
-    );
+    Object.keys(idToRoute).forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) observer.observe(el);
+    });
 
     return () => observer.disconnect();
   }, []);
@@ -362,12 +358,19 @@ export const App: React.FC = () => {
           reducedMotion={reducedMotion}
         />
 
+        <ProductionView
+          onRequestEnquiry={handleRequestDivisionEnquiry}
+          reducedMotion={reducedMotion}
+        />
+
         <ProjectsView
           initialCollection={projectCollection}
           initialDiscipline={projectFilter}
           onSelectProject={handleSelectProject}
           reducedMotion={reducedMotion}
         />
+
+        <CollaborationsStrip />
 
         <ContactView initialService={contactService} reducedMotion={reducedMotion} />
       </main>

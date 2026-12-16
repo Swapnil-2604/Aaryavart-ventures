@@ -1,27 +1,48 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { PROJECTS, type ProjectCollection, type ProjectDiscipline, type ProjectItem } from '../data/projects';
+import {
+  PROJECTS,
+  type ProjectCategory,
+  type ProjectCollection,
+  type ProjectDiscipline,
+  type ProjectItem,
+} from '../data/projects';
 import { MOTION } from '../config/motion';
 import { audioEngine } from '../engine/AudioEngine';
 import { ProjectArtwork } from '../components/ProjectArtwork';
 
 gsap.registerPlugin(ScrollTrigger);
 
+type FilterKey = ProjectDiscipline | ProjectCategory | 'All';
+
 interface ProjectsViewProps {
   initialCollection?: ProjectCollection | 'all';
-  initialDiscipline?: ProjectDiscipline | 'All';
+  initialDiscipline?: FilterKey;
   onSelectProject: (project: ProjectItem) => void;
   reducedMotion: boolean;
 }
 
-const DISCIPLINES: (ProjectDiscipline | 'All')[] = [
+const DISCIPLINES: FilterKey[] = [
   'All',
   'Marketing',
   'Technology',
   'Films',
+  'Campaigns',
+  'Product Shoots',
+  'Branding',
   'AI & Experiment',
 ];
+
+const CATEGORY_ONLY_FILTERS = new Set<FilterKey>(['Campaigns', 'Product Shoots', 'Branding']);
+
+function matchesFilter(project: ProjectItem, filter: FilterKey): boolean {
+  if (filter === 'All') return true;
+  if (CATEGORY_ONLY_FILTERS.has(filter)) {
+    return project.categories.includes(filter as ProjectCategory);
+  }
+  return project.discipline === filter;
+}
 
 export const ProjectsView: React.FC<ProjectsViewProps> = ({
   initialCollection = 'all',
@@ -33,7 +54,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
   const gridRef = useRef<HTMLDivElement>(null);
   const cardRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const [collection, setCollection] = useState<ProjectCollection | 'all'>(initialCollection);
-  const [discipline, setDiscipline] = useState<ProjectDiscipline | 'All'>(initialDiscipline);
+  const [discipline, setDiscipline] = useState<FilterKey>(initialDiscipline);
 
   useEffect(() => {
     setCollection(initialCollection);
@@ -46,7 +67,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
   const filtered = useMemo(() => {
     return PROJECTS.filter((p) => {
       const matchCol = collection === 'all' || p.collection === collection;
-      const matchDisc = discipline === 'All' || p.discipline === discipline;
+      const matchDisc = matchesFilter(p, discipline);
       return matchCol && matchDisc;
     });
   }, [collection, discipline]);
@@ -55,7 +76,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
     const base = PROJECTS.filter((p) => collection === 'all' || p.collection === collection);
     const map: Record<string, number> = { All: base.length };
     DISCIPLINES.slice(1).forEach((d) => {
-      map[d] = base.filter((p) => p.discipline === d).length;
+      map[d] = base.filter((p) => matchesFilter(p, d)).length;
     });
     return map;
   }, [collection]);

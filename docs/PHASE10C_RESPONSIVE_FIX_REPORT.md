@@ -53,3 +53,24 @@ Tested both fresh viewport contexts and dynamic viewport resizing (`1440×900` �
 Stored in `C:\Users\swapn\.gemini\antigravity\brain\cbc4e10f-3060-4aab-a01d-3cd37e5bed9a\scratch\phase10c_qa\`:
 - Before: `before_320_about.png`, `before_1024_projects.png`
 - After: `after_320_about.png`, `after_1024_projects.png`
+
+---
+
+## 5. Phase 10D — Live Vercel Preview Deployment & Verification
+
+- **Preview Branch:** `preview/phase10c-responsive-fixes` (`main` untouched)
+- **Commit Hash:** `79b855b78dfe265f7882d36e7e8691c6b2b1a110`
+- **Vercel Deployment Status:** `success` (`Deployment has completed`)
+- **Vercel Dashboard URL:** `https://vercel.com/swapnil-2604s-projects/aaryavartventures/34PBfzeQXVozoYVzPdfZ4PkgyGoH`
+- **Preview URL:** `https://aaryavartventures-git-preview-pha-0e66d9-swapnil-2604s-projects.vercel.app`
+
+### Live Authenticated Chrome QA Results
+- **Console & Network Errors:** `0` console errors; `21` network requests on `/` all succeeded (`200` / `204`, `0` failed requests).
+- **Responsive Viewports:**
+  - `320×700` (`#section-about`): **PASS** — All 3 About capability cards (`01`, `02`, `03 Cinema & Original Production`) fit cleanly inside the 320px viewport (`steps/202/media_0.png`).
+  - `390×844`, `768×1024`, `1440×900`: **PASS** — No horizontal clipping observed.
+  - `1024×768` & `375×812` under DevTools `emulate`: Screenshots (`steps/213/media_0.png`, `steps/220/media_0.png`) showed right-edge cropping including `position: fixed` `.hud-header` elements (the menu button `..` and `"Services"` link), confirming a DevTools `emulate` window-fit / horizontal scroll-offset artifact rather than CSS grid overflow (verified independently in Playwright `qa_phase10c.py` where `scrollWidth === innerWidth` and both `.projects-grid` columns fit `[63.5..960.5]` within `1024px`).
+- **Interactive Flows:**
+  - **Services:** `02 Technology & Web Development` → `Start Technology Enquiry` preselected `#cf-service` to `"Website & Web Development"`.
+  - **Projects:** `All Work` (`8`), `Original Productions` (`3`), modal opened `[PLACEHOLDER] Spatial Commerce Flagship`, `NEXT PROJECT ↘` navigated to `[PLACEHOLDER] Kinetic Brand Launch`, `Escape` closed modal.
+  - **Contact:** Empty form submit rendered `4` `.form-error` (`role="alert"`) messages.

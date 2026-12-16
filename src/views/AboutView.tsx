@@ -64,8 +64,8 @@ export const AboutView: React.FC<AboutViewProps> = ({ onNavigate, reducedMotion 
         <div className="about-lead about-reveal">
           <p className="about-eyebrow">WHO WE ARE</p>
           <h2 className="about-heading">
-            <span className="about-heading__serif">An independent studio</span>{' '}
-            <span className="about-heading__sans">where strategy, code &amp; cinema converge.</span>
+            <span className="about-heading__serif">An independent creative studio.</span>{' '}
+            <span className="about-heading__sans">From the first idea to the final frame.</span>
           </h2>
           <p className="about-body">
             Aaryavart Ventures is an integrated digital marketing, technology, and creative production company. We partner with ambitious businesses and individual clients—while producing our own independent films and visual experiments.

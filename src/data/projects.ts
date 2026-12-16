@@ -1,5 +1,12 @@
 export type ProjectCollection = 'client' | 'original';
 export type ProjectDiscipline = 'Marketing' | 'Technology' | 'Films' | 'AI & Experiment';
+export type ProjectCategory =
+  | 'Films'
+  | 'Campaigns'
+  | 'Product Shoots'
+  | 'Branding'
+  | 'Technology'
+  | 'AI & Experiment';
 export type ProjectMotif =
   | 'commerce'
   | 'campaign'
@@ -34,6 +41,7 @@ export interface ProjectItem {
   title: string;
   collection: ProjectCollection;
   discipline: ProjectDiscipline;
+  categories: ProjectCategory[];
   ownershipType: 'Client Commission' | 'Original Production';
   motif: ProjectMotif;
   subtitle: string;
@@ -60,6 +68,7 @@ export const PROJECTS: ProjectItem[] = [
     title: '[PLACEHOLDER] Spatial Commerce Flagship',
     collection: 'client',
     discipline: 'Technology',
+    categories: ['Technology'],
     ownershipType: 'Client Commission',
     motif: 'commerce',
     subtitle: 'Web Application, UI/UX & Interactive 3D',
@@ -94,6 +103,7 @@ export const PROJECTS: ProjectItem[] = [
     title: '[PLACEHOLDER] Kinetic Brand Launch',
     collection: 'client',
     discipline: 'Marketing',
+    categories: ['Campaigns', 'Branding'],
     ownershipType: 'Client Commission',
     motif: 'campaign',
     subtitle: 'Branding, Creative Campaign & Performance',
@@ -128,6 +138,7 @@ export const PROJECTS: ProjectItem[] = [
     title: '[PLACEHOLDER] Commercial & Brand Film',
     collection: 'client',
     discipline: 'Films',
+    categories: ['Films', 'Campaigns'],
     ownershipType: 'Client Commission',
     motif: 'cinema',
     subtitle: 'Commercial Filmmaking & Cinematography',
@@ -162,6 +173,7 @@ export const PROJECTS: ProjectItem[] = [
     title: '[PLACEHOLDER] Founder & Podcast Studio',
     collection: 'client',
     discipline: 'Films',
+    categories: ['Films'],
     ownershipType: 'Client Commission',
     motif: 'podcast',
     subtitle: 'Corporate Film & Multi-Cam Podcast',
@@ -196,6 +208,7 @@ export const PROJECTS: ProjectItem[] = [
     title: '[PLACEHOLDER] Signature Event Cinema',
     collection: 'client',
     discipline: 'Films',
+    categories: ['Films', 'Product Shoots'],
     ownershipType: 'Client Commission',
     motif: 'event',
     subtitle: 'Event Film & Editorial Photography',
@@ -229,6 +242,7 @@ export const PROJECTS: ProjectItem[] = [
     title: '[PLACEHOLDER] Nocturne in Ochre',
     collection: 'original',
     discipline: 'AI & Experiment',
+    categories: ['AI & Experiment', 'Films'],
     ownershipType: 'Original Production',
     motif: 'ai-film',
     subtitle: 'Original AI Filmmaking Experiment',
@@ -263,6 +277,7 @@ export const PROJECTS: ProjectItem[] = [
     title: '[PLACEHOLDER] Monolith Echoes',
     collection: 'original',
     discipline: 'Films',
+    categories: ['Films'],
     ownershipType: 'Original Production',
     motif: 'monolith',
     subtitle: 'Independent Short Film & Soundscape',
@@ -292,6 +307,7 @@ export const PROJECTS: ProjectItem[] = [
     title: '[PLACEHOLDER] Shader Atelier 01',
     collection: 'original',
     discipline: 'AI & Experiment',
+    categories: ['AI & Experiment', 'Technology'],
     ownershipType: 'Original Production',
     motif: 'shader',
     subtitle: 'Interactive WebGL & Motion Study',
