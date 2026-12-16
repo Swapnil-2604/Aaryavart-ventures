@@ -18,6 +18,9 @@ import { AboutView } from './views/AboutView';
 import { DivisionsView } from './views/DivisionsView';
 import { ProductionView } from './views/ProductionView';
 import { ProjectsView } from './views/ProjectsView';
+import { PodcastView } from './views/PodcastView';
+import { ClientsView } from './views/ClientsView';
+import { ContactCtaView } from './views/ContactCtaView';
 import { CollaborationsStrip } from './components/CollaborationsStrip';
 import { ContactView } from './views/ContactView';
 import { SiteFooter } from './components/SiteFooter';
@@ -169,6 +172,9 @@ export const App: React.FC = () => {
       'section-divisions': 'divisions',
       'section-production': 'divisions',
       'section-projects': 'projects',
+      'section-podcast': 'divisions',
+      'section-clients': 'projects',
+      'section-contact-cta': 'contact',
       'section-contact': 'contact',
     };
 
@@ -367,6 +373,18 @@ export const App: React.FC = () => {
           initialCollection={projectCollection}
           initialDiscipline={projectFilter}
           onSelectProject={handleSelectProject}
+          reducedMotion={reducedMotion}
+        />
+
+        <PodcastView
+          onRequestEnquiry={handleRequestDivisionEnquiry}
+          reducedMotion={reducedMotion}
+        />
+
+        <ClientsView reducedMotion={reducedMotion} />
+
+        <ContactCtaView
+          onStartEnquiry={() => handleNavigate('contact')}
           reducedMotion={reducedMotion}
         />
 

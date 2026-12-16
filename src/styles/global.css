@@ -1288,6 +1288,223 @@ a {
   color: var(--electric-orange);
 }
 
+/* Featured Podcast Section (POS – Piece of Stories) */
+.view-podcast {
+  width: 100%;
+  padding: 128px 6vw;
+  background: #0e0d10;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  pointer-events: auto;
+  scroll-margin-top: 64px;
+}
+
+.podcast-inner {
+  max-width: 1180px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1.2fr 0.9fr;
+  gap: 56px;
+  align-items: center;
+}
+
+.podcast-media {
+  min-width: 0;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #141317;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.42);
+}
+
+.podcast-video,
+.podcast-poster {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.podcast-placeholder {
+  width: 100%;
+  height: 100%;
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: radial-gradient(circle at 76% 24%, rgba(255, 85, 0, 0.2), transparent 58%), #131216;
+}
+
+.podcast-placeholder__tag {
+  font-size: 0.66rem;
+  letter-spacing: 0.14em;
+  color: var(--electric-orange);
+}
+
+.podcast-placeholder__wave {
+  width: 100%;
+  max-height: 55%;
+}
+
+.podcast-placeholder__meta {
+  font-size: 0.68rem;
+  letter-spacing: 0.14em;
+  color: rgba(244, 241, 236, 0.56);
+  align-self: flex-end;
+}
+
+.podcast-copy {
+  min-width: 0;
+}
+
+.podcast-eyebrow {
+  margin: 0 0 14px;
+  font-size: 0.72rem;
+  letter-spacing: 0.18em;
+  color: var(--electric-orange);
+}
+
+.podcast-title {
+  margin: 0 0 18px;
+  font-size: clamp(2rem, 3.6vw, 3rem);
+  font-weight: 500;
+  letter-spacing: -0.025em;
+  line-height: 1.08;
+}
+
+.podcast-desc {
+  margin: 0 0 30px;
+  font-family: var(--font-body);
+  font-size: 1.02rem;
+  line-height: 1.75;
+  color: rgba(244, 241, 236, 0.86);
+}
+
+/* Our Clients Section (Light Alabaster / Lavender) */
+.view-clients {
+  width: 100%;
+  padding: 112px 6vw;
+  background: linear-gradient(180deg, #f2efea 0%, #efebf4 100%);
+  color: var(--ink-dark);
+  pointer-events: auto;
+  scroll-margin-top: 64px;
+}
+
+.clients-inner {
+  max-width: 1180px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.clients-eyebrow {
+  margin: 0 0 14px;
+  font-size: 0.72rem;
+  letter-spacing: 0.18em;
+  color: var(--terracotta);
+}
+
+.clients-heading {
+  margin: 0 0 40px;
+  font-size: clamp(2rem, 4vw, 3.2rem);
+  font-weight: 400;
+  letter-spacing: -0.025em;
+  color: var(--ink-dark);
+}
+
+.clients-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.client-logo-card {
+  aspect-ratio: 3 / 2;
+  padding: 24px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(20, 20, 22, 0.09);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.client-logo-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(255, 85, 0, 0.45);
+  box-shadow: 0 12px 28px rgba(20, 20, 22, 0.08);
+}
+
+.client-logo-card__img {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+}
+
+.clients-pending {
+  margin: 0 auto;
+  max-width: 56ch;
+  font-family: var(--font-body);
+  font-size: 0.96rem;
+  line-height: 1.65;
+  color: rgba(20, 20, 22, 0.68);
+}
+
+/* Contact CTA Section (Rich Magenta-to-Purple Gradient) */
+.view-contact-cta {
+  width: 100%;
+  padding: 132px 6vw;
+  background: linear-gradient(135deg, #a81863 0%, #6b1d84 52%, #2f1457 100%);
+  color: #ffffff;
+  text-align: center;
+  pointer-events: auto;
+  scroll-margin-top: 64px;
+}
+
+.contact-cta-inner {
+  max-width: 820px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.contact-cta-heading {
+  margin: 0 0 20px;
+  font-size: clamp(2.35rem, 5vw, 4.1rem);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1.04;
+  color: #ffffff;
+}
+
+.contact-cta-body {
+  margin: 0 0 36px;
+  max-width: 58ch;
+  font-family: var(--font-body);
+  font-size: clamp(1rem, 1.4vw, 1.16rem);
+  line-height: 1.7;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.contact-cta-btn {
+  background-color: #ffffff;
+  color: #141416;
+  border-color: #ffffff;
+}
+
+.contact-cta-btn:hover {
+  background-color: var(--electric-orange);
+  border-color: var(--electric-orange);
+  color: #ffffff;
+}
+
 /* Contact View (Dark Cinematic Composition) */
 .view-contact {
   width: 100%;
@@ -2084,11 +2301,16 @@ a {
   .about-inner,
   .divisions-layout,
   .production-header,
+  .podcast-inner,
   .contact-panel,
   .project-modal__content,
   .site-footer__inner {
     grid-template-columns: 1fr;
     gap: 24px;
+  }
+
+  .clients-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .menu-drawer {
@@ -2193,8 +2415,15 @@ a {
 }
 
 @media (max-width: 480px) {
-  .view-about {
-    padding: 96px 18px;
+  .view-about,
+  .view-podcast,
+  .view-clients,
+  .view-contact-cta {
+    padding: 88px 18px;
+  }
+
+  .clients-grid {
+    grid-template-columns: 1fr;
   }
 
   .about-pillar {
