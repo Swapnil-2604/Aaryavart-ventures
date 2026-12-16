@@ -43,16 +43,27 @@ function extractClientIp(request: Request): string {
   return sanitized || 'unknown';
 }
 
+type RateLimitOutcome =
+  | { allowed: true }
+  | { allowed: false; reason: 'rate_limited' }
+  | { allowed: false; reason: 'unavailable'; code: 'RATE_LIMIT_UNCONFIGURED' | 'RATE_LIMIT_UNAVAILABLE' };
+
 /**
- * Distributed sliding/fixed-window rate limiter backed by Upstash Redis REST API.
- * Falls back safely to in-memory limiting if credentials are missing or Redis fails.
+ * Distributed rate limiter backed by Upstash Redis REST API.
+ * - In Vercel production (`VERCEL_ENV === 'production'`), fails closed (503) if
+ *   Upstash credentials are missing or Redis is unreachable.
+ * - In local development / preview, falls back safely to the in-memory limiter.
  */
-async function checkRateLimit(ip: string): Promise<boolean> {
+async function checkRateLimit(ip: string): Promise<RateLimitOutcome> {
+  const isProduction = process.env.VERCEL_ENV === 'production';
   const redisUrl = process.env.UPSTASH_REDIS_REST_URL?.replace(/\/+$/, '');
   const redisToken = process.env.UPSTASH_REDIS_REST_TOKEN;
 
   if (!redisUrl || !redisToken) {
-    return isMemoryRateLimited(ip);
+    if (isProduction) {
+      return { allowed: false, reason: 'unavailable', code: 'RATE_LIMIT_UNCONFIGURED' };
+    }
+    return isMemoryRateLimited(ip) ? { allowed: false, reason: 'rate_limited' } : { allowed: true };
   }
 
   const key = `aaryavart:contact:rl:${ip}`;
@@ -72,7 +83,10 @@ async function checkRateLimit(ip: string): Promise<boolean> {
     });
 
     if (!res.ok) {
-      return isMemoryRateLimited(ip);
+      if (isProduction) {
+        return { allowed: false, reason: 'unavailable', code: 'RATE_LIMIT_UNAVAILABLE' };
+      }
+      return isMemoryRateLimited(ip) ? { allowed: false, reason: 'rate_limited' } : { allowed: true };
     }
 
     const data = (await res.json()) as Array<{ result?: number }>;
@@ -87,10 +101,12 @@ async function checkRateLimit(ip: string): Promise<boolean> {
       }).catch(() => {});
     }
 
-    return count > MAX_REQUESTS;
+    return count > MAX_REQUESTS ? { allowed: false, reason: 'rate_limited' } : { allowed: true };
   } catch {
-    // Fail safely to local in-memory limiter if Upstash is unreachable
-    return isMemoryRateLimited(ip);
+    if (isProduction) {
+      return { allowed: false, reason: 'unavailable', code: 'RATE_LIMIT_UNAVAILABLE' };
+    }
+    return isMemoryRateLimited(ip) ? { allowed: false, reason: 'rate_limited' } : { allowed: true };
   }
 }
 
@@ -111,8 +127,19 @@ export default {
     }
 
     const ip = extractClientIp(request);
+    const rateCheck = await checkRateLimit(ip);
 
-    if (await checkRateLimit(ip)) {
+    if (!rateCheck.allowed) {
+      if (rateCheck.reason === 'unavailable') {
+        return jsonResponse(
+          {
+            code: rateCheck.code,
+            error: 'Service temporarily unavailable. Please try again shortly.',
+          },
+          503,
+          { 'Retry-After': '60' }
+        );
+      }
       return jsonResponse(
         { error: 'Too many enquiries from this address. Please try again later.' },
         429,
