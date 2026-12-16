@@ -7,12 +7,24 @@ interface ProjectArtworkProps {
   sizes?: string;
 }
 
+const MOTIF_LIGHTING: Record<ProjectItem['motif'], { glowPos: string; angle: string }> = {
+  commerce: { glowPos: '78% 22%', angle: '138deg' },
+  campaign: { glowPos: '24% 28%', angle: '155deg' },
+  cinema: { glowPos: '50% 18%', angle: '165deg' },
+  podcast: { glowPos: '82% 72%', angle: '128deg' },
+  event: { glowPos: '50% 78%', angle: '148deg' },
+  'ai-film': { glowPos: '22% 74%', angle: '132deg' },
+  monolith: { glowPos: '72% 30%', angle: '158deg' },
+  shader: { glowPos: '32% 24%', angle: '144deg' },
+};
+
 export const ProjectArtwork: React.FC<ProjectArtworkProps> = ({
   project,
   isHovered = false,
   sizes = '(max-width: 768px) 100vw, 50vw',
 }) => {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const lighting = MOTIF_LIGHTING[project.motif] ?? { glowPos: '76% 24%', angle: '140deg' };
 
   const handleMouseEnter = () => {
     if (videoRef.current && project.videoPreviewUrl) {
@@ -125,7 +137,7 @@ export const ProjectArtwork: React.FC<ProjectArtworkProps> = ({
     <div
       className={`project-artwork ${isHovered ? 'is-hovered' : ''}`}
       style={{
-        background: `radial-gradient(circle at 76% 24%, ${project.palette[1]}52, transparent 56%), linear-gradient(140deg, ${project.palette[0]} 0%, ${project.palette[2]} 100%)`,
+        background: `radial-gradient(circle at ${lighting.glowPos}, ${project.palette[1]}5c, transparent 58%), linear-gradient(${lighting.angle}, ${project.palette[0]} 0%, ${project.palette[2]} 100%)`,
       }}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
