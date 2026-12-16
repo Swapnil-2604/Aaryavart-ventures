@@ -1,4 +1,6 @@
 import React from 'react';
+import logoAvif from '../assets/logo-mark.avif';
+import logoPng from '../assets/logo-mark.png';
 
 interface BrandMarkProps {
   size?: number;
@@ -7,7 +9,7 @@ interface BrandMarkProps {
 
 /**
  * Renders the original Aaryavart Ventures AV logo mark (logo-mark.avif)
- * with aspect ratio preserved and zero filters or color modifications.
+ * via content-hashed Vite imports with aspect ratio preserved and zero filters.
  */
 export const BrandMark: React.FC<BrandMarkProps> = ({ size = 26, className = '' }) => (
   <picture
@@ -15,9 +17,9 @@ export const BrandMark: React.FC<BrandMarkProps> = ({ size = 26, className = '' 
     style={{ width: size, height: size }}
     aria-hidden="true"
   >
-    <source srcSet="/logo-mark.avif" type="image/avif" />
+    <source srcSet={logoAvif} type="image/avif" />
     <img
-      src="/logo-mark.png"
+      src={logoPng}
       alt=""
       width={size}
       height={size}
