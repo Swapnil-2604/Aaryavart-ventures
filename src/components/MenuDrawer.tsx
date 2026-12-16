@@ -34,23 +34,29 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
     if (!el) return;
 
     if (isOpen) {
+      gsap.set(el, { visibility: 'visible' });
       gsap.to(el, {
         x: '0%',
+        opacity: 1,
         duration: reducedMotion ? 0.01 : MOTION.drawerDuration,
         ease: MOTION.easeOutExpo,
       });
       if (!reducedMotion) {
         gsap.fromTo(
           itemsRef.current.filter(Boolean),
-          { y: 28, opacity: 0 },
-          { y: 0, opacity: 1, duration: 0.65, stagger: 0.06, delay: 0.14, ease: MOTION.easeOutExpo }
+          { y: 20, opacity: 0 },
+          { y: 0, opacity: 1, duration: 0.55, stagger: 0.05, delay: 0.1, ease: MOTION.easeOutExpo }
         );
       }
     } else {
       gsap.to(el, {
         x: '100%',
-        duration: reducedMotion ? 0.01 : 0.55,
+        opacity: 0.92,
+        duration: reducedMotion ? 0.01 : 0.48,
         ease: MOTION.easeInOutExpo,
+        onComplete: () => {
+          if (!isOpen) gsap.set(el, { visibility: 'hidden' });
+        },
       });
     }
   }, [isOpen, reducedMotion]);
@@ -72,13 +78,19 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
   const tabIdx = isOpen ? 0 : -1;
 
   return (
-    <aside
-      ref={drawerRef}
-      className="menu-drawer"
-      aria-hidden={!isOpen}
-      aria-label="Site Menu"
-      data-no-drag="true"
-    >
+    <>
+      <div
+        className={`menu-backdrop ${isOpen ? 'is-open' : ''}`}
+        onClick={onClose}
+        aria-hidden="true"
+      />
+      <aside
+        ref={drawerRef}
+        className="menu-drawer"
+        aria-hidden={!isOpen}
+        aria-label="Site Menu"
+        data-no-drag="true"
+      >
       <div className="menu-drawer__inner">
         <nav className="menu-drawer__nav">
           {MENU_ITEMS.map((item, idx) => {
@@ -117,5 +129,6 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
         </div>
       </div>
     </aside>
+    </>
   );
 };

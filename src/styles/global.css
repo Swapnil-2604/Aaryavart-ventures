@@ -260,6 +260,13 @@ a {
   transform: translateY(-2px);
 }
 
+.btn-pill:active,
+.hud-circle-btn:active,
+.collection-pill:active,
+.filter-pill:active {
+  transform: scale(0.97);
+}
+
 .btn-pill--primary {
   background-color: #ffffff;
   color: var(--ink-dark);
@@ -530,6 +537,7 @@ a {
   display: flex;
   flex-direction: column;
   line-height: 0.92;
+  user-select: text;
   will-change: filter;
 }
 
@@ -693,8 +701,8 @@ a {
   background: linear-gradient(
     180deg,
     var(--obsidian) 0%,
-    rgba(42, 32, 26, 0.84) 12%,
-    rgba(54, 40, 32, 0.72) 86%,
+    rgba(28, 22, 18, 0.9) 12%,
+    rgba(36, 28, 22, 0.86) 86%,
     #ede8e1 100%
   );
   pointer-events: auto;
@@ -956,15 +964,29 @@ a {
   overflow: hidden;
 }
 
+.project-artwork::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 80% 20%, rgba(255, 85, 0, 0.22), transparent 60%);
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  pointer-events: none;
+}
+
+.project-card:hover .project-artwork::after {
+  opacity: 1;
+}
+
 .artwork-svg {
   width: 100%;
   height: 100%;
   display: block;
-  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .project-card:hover .artwork-svg {
-  transform: scale(1.06);
+  transform: scale(1.04);
 }
 
 .project-artwork__img,
@@ -977,7 +999,7 @@ a {
 }
 
 .project-card:hover .project-card__media {
-  transform: scale(1.018);
+  transform: scale(1.012);
 }
 
 .project-card__grid-overlay {
@@ -1025,11 +1047,11 @@ a {
 .project-card__arrow {
   font-size: 1.1rem;
   color: var(--ink-dark);
-  transition: transform 0.2s ease, color 0.2s ease;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), color 0.25s ease;
 }
 
 .project-card:hover .project-card__arrow {
-  transform: translate(3px, 3px);
+  transform: translate(5px, 5px);
   color: var(--electric-orange);
 }
 
@@ -1043,8 +1065,8 @@ a {
   padding: 128px 6vw;
   background: linear-gradient(
     180deg,
-    rgba(16, 14, 16, 0.6) 0%,
-    rgba(11, 11, 13, 0.72) 82%,
+    rgba(12, 11, 14, 0.82) 0%,
+    rgba(10, 9, 12, 0.88) 82%,
     #070709 100%
   );
   pointer-events: auto;
@@ -1337,7 +1359,22 @@ a {
   color: rgba(244, 241, 236, 0.78);
 }
 
-/* Menu Drawer */
+/* Menu Drawer & Scrim */
+.menu-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--z-drawer) - 1);
+  background: rgba(11, 11, 13, 0.56);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.42s ease;
+}
+
+.menu-backdrop.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
 .menu-drawer {
   position: fixed;
   top: 0;
@@ -1345,6 +1382,7 @@ a {
   bottom: 0;
   width: min(44vw, 620px);
   z-index: var(--z-drawer);
+  visibility: hidden;
   background-color: var(--warm-stone);
   color: var(--ink-dark);
   transform: translateX(100%);

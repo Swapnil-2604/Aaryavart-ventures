@@ -120,16 +120,16 @@ export const App: React.FC = () => {
     };
   }, [reducedMotion]);
 
-  // Pause background page scroll when ProjectModal is open
+  // Pause background page scroll when ProjectModal or MenuDrawer is open
   useEffect(() => {
-    if (selectedProject) {
+    if (selectedProject || menuOpen) {
       document.body.style.overflow = 'hidden';
       lenisRef.current?.stop();
     } else {
       document.body.style.overflow = '';
       lenisRef.current?.start();
     }
-  }, [selectedProject]);
+  }, [selectedProject, menuOpen]);
 
   const scrollToElement = useCallback(
     (elementId: string, instant = false) => {
@@ -369,7 +369,7 @@ export const App: React.FC = () => {
           reducedMotion={reducedMotion}
         />
 
-        <ContactView initialService={contactService} />
+        <ContactView initialService={contactService} reducedMotion={reducedMotion} />
       </main>
 
       <SiteFooter

@@ -1,6 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { MOTION } from '../config/motion';
 import { audioEngine } from '../engine/AudioEngine';
 import { submitContactEnquiry, type ContactSubmissionResult } from '../services/contactAdapter';
+
+gsap.registerPlugin(ScrollTrigger);
 
 const SERVICE_OPTIONS = [
   'Digital Marketing',
@@ -31,11 +36,14 @@ interface FormErrors {
 
 interface ContactViewProps {
   initialService?: string;
+  reducedMotion?: boolean;
 }
 
 export const ContactView: React.FC<ContactViewProps> = ({
   initialService = 'Digital Marketing',
+  reducedMotion = false,
 }) => {
+  const sectionRef = useRef<HTMLElement>(null);
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -49,9 +57,28 @@ export const ContactView: React.FC<ContactViewProps> = ({
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<ContactSubmissionResult | null>(null);
 
-  React.useEffect(() => {
+  useEffect(() => {
     setService(initialService);
   }, [initialService]);
+
+  useEffect(() => {
+    if (reducedMotion || !sectionRef.current) return;
+    const ctx = gsap.context(() => {
+      gsap.from('.contact-left, .contact-form', {
+        y: MOTION.revealDistance,
+        opacity: 0,
+        duration: MOTION.revealDuration,
+        stagger: MOTION.revealStagger,
+        ease: MOTION.easeOutQuart,
+        scrollTrigger: {
+          trigger: sectionRef.current,
+          start: MOTION.scrollTriggerStart,
+          once: true,
+        },
+      });
+    }, sectionRef);
+    return () => ctx.revert();
+  }, [reducedMotion]);
 
   const validate = (): FormErrors => {
     const next: FormErrors = {};
@@ -106,7 +133,13 @@ export const ContactView: React.FC<ContactViewProps> = ({
   };
 
   return (
-    <section id="section-contact" className="view-contact" aria-label="Contact Aaryavart Ventures" data-no-drag="true">
+    <section
+      id="section-contact"
+      ref={sectionRef}
+      className="view-contact"
+      aria-label="Contact Aaryavart Ventures"
+      data-no-drag="true"
+    >
       <div className="contact-panel">
         <div className="contact-left">
           <h2 className="contact-heading">Say hello</h2>

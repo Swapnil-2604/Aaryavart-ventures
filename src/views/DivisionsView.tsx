@@ -1,8 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { MOTION } from '../config/motion';
 import { DIVISIONS, type DivisionItem } from '../data/divisions';
 import { audioEngine } from '../engine/AudioEngine';
+
+gsap.registerPlugin(ScrollTrigger);
 
 interface DivisionsViewProps {
   onExploreProjects: (filter: DivisionItem['filterKey']) => void;
@@ -16,21 +19,63 @@ export const DivisionsView: React.FC<DivisionsViewProps> = ({
   reducedMotion = false,
 }) => {
   const [activeId, setActiveId] = useState<DivisionItem['id']>(DIVISIONS[0].id);
+  const sectionRef = useRef<HTMLElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const active = DIVISIONS.find((d) => d.id === activeId) ?? DIVISIONS[0];
 
+  // Scroll-triggered section entrance (selector first, then detail panel)
+  useEffect(() => {
+    if (reducedMotion || !sectionRef.current) return;
+    const ctx = gsap.context(() => {
+      gsap.from('.divisions-list', {
+        y: MOTION.revealDistance,
+        opacity: 0,
+        duration: MOTION.revealDuration,
+        ease: MOTION.easeOutQuart,
+        scrollTrigger: {
+          trigger: sectionRef.current,
+          start: MOTION.scrollTriggerStart,
+          once: true,
+        },
+      });
+      gsap.from('.divisions-detail', {
+        y: MOTION.revealDistance,
+        opacity: 0,
+        duration: MOTION.revealDuration,
+        delay: 0.1,
+        ease: MOTION.easeOutQuart,
+        scrollTrigger: {
+          trigger: sectionRef.current,
+          start: MOTION.scrollTriggerStart,
+          once: true,
+        },
+      });
+    }, sectionRef);
+    return () => ctx.revert();
+  }, [reducedMotion]);
+
+  // Controlled division switch + progressive capability chip reveal
   useEffect(() => {
     if (reducedMotion || !panelRef.current) return;
-    gsap.fromTo(
-      panelRef.current,
-      { opacity: 0, y: 12 },
-      { opacity: 1, y: 0, duration: 0.42, ease: MOTION.easeOutExpo }
-    );
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        '.divisions-detail__heading, .divisions-detail__desc',
+        { y: 10, opacity: 0 },
+        { y: 0, opacity: 1, duration: MOTION.tabDuration, stagger: 0.05, ease: MOTION.easeOutExpo }
+      );
+      gsap.fromTo(
+        '.capability-chip',
+        { y: 8, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.36, stagger: MOTION.chipStagger, delay: 0.06, ease: MOTION.easeOutQuart }
+      );
+    }, panelRef);
+    return () => ctx.revert();
   }, [activeId, reducedMotion]);
 
   return (
     <section
       id="section-divisions"
+      ref={sectionRef}
       className="view-divisions"
       aria-label="Aaryavart Ventures Divisions"
       data-no-drag="true"

@@ -108,12 +108,13 @@ export const HomeView: React.FC<HomeViewProps> = ({
           el.style.filter = 'url(#hero-liquid-filter)';
         }
 
-        const speedBoost = Math.min(1, st.vel * 0.045);
-        const organicWave = 0.85 + 0.15 * Math.sin(st.elapsed * 3.1);
-        const scale = (6.5 + speedBoost * 7.5) * st.intensity * organicWave;
+        const speedBoost = Math.min(1, st.vel * 0.04);
+        const organicWave = 0.9 + 0.1 * Math.sin(st.elapsed * 2.4);
+        // Restrained liquid-glass refraction: preserves thin serif strokes & legibility
+        const scale = (1.8 + speedBoost * 2.4) * st.intensity * organicWave;
 
-        const freqX = (0.011 + speedBoost * 0.012 + Math.sin(st.elapsed * 1.7) * 0.002).toFixed(4);
-        const freqY = (0.022 + speedBoost * 0.016 + Math.cos(st.elapsed * 1.4) * 0.002).toFixed(4);
+        const freqX = (0.0065 + speedBoost * 0.0035 + Math.sin(st.elapsed * 1.4) * 0.0008).toFixed(4);
+        const freqY = (0.012 + speedBoost * 0.0045 + Math.cos(st.elapsed * 1.2) * 0.0008).toFixed(4);
 
         turbRef.current?.setAttribute('baseFrequency', `${freqX} ${freqY}`);
         dispRef.current?.setAttribute('scale', scale.toFixed(2));
@@ -198,8 +199,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
             <feTurbulence
               ref={turbRef}
               type="fractalNoise"
-              baseFrequency="0.012 0.024"
-              numOctaves="2"
+              baseFrequency="0.0065 0.012"
+              numOctaves="1"
               seed="3"
               result="noise"
             />

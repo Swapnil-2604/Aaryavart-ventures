@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { MOTION } from '../config/motion';
 import type { RouteId } from '../config/tokens';
 import { audioEngine } from '../engine/AudioEngine';
 
@@ -36,14 +37,14 @@ export const AboutView: React.FC<AboutViewProps> = ({ onNavigate, reducedMotion 
     if (reducedMotion || !sectionRef.current) return;
     const ctx = gsap.context(() => {
       gsap.from('.about-reveal', {
-        y: 28,
+        y: MOTION.revealDistance,
         opacity: 0,
-        duration: 0.75,
-        stagger: 0.1,
-        ease: 'power3.out',
+        duration: MOTION.revealDuration,
+        stagger: MOTION.revealStagger,
+        ease: MOTION.easeOutQuart,
         scrollTrigger: {
           trigger: sectionRef.current,
-          start: 'top 78%',
+          start: MOTION.scrollTriggerStart,
           once: true,
         },
       });

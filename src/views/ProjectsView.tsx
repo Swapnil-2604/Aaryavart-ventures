@@ -1,9 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { PROJECTS, type ProjectCollection, type ProjectDiscipline, type ProjectItem } from '../data/projects';
 import { MOTION } from '../config/motion';
 import { audioEngine } from '../engine/AudioEngine';
 import { ProjectArtwork } from '../components/ProjectArtwork';
+
+gsap.registerPlugin(ScrollTrigger);
 
 interface ProjectsViewProps {
   initialCollection?: ProjectCollection | 'all';
@@ -57,14 +60,34 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
     return map;
   }, [collection]);
 
+  // Scroll-triggered section entrance (heading, filters, then cards)
+  useEffect(() => {
+    if (reducedMotion || !scrollContainerRef.current) return;
+    const ctx = gsap.context(() => {
+      gsap.from('.projects-title, .projects-collection-tabs, .projects-filter-bar', {
+        y: MOTION.revealDistance,
+        opacity: 0,
+        duration: MOTION.revealDuration,
+        stagger: MOTION.revealStagger,
+        ease: MOTION.easeOutQuart,
+        scrollTrigger: {
+          trigger: scrollContainerRef.current,
+          start: MOTION.scrollTriggerStart,
+          once: true,
+        },
+      });
+    }, scrollContainerRef);
+    return () => ctx.revert();
+  }, [reducedMotion]);
+
   // Smooth layout choreography when filters change
   useEffect(() => {
     if (reducedMotion || !gridRef.current) return;
     const cards = Array.from(gridRef.current.children);
     gsap.fromTo(
       cards,
-      { opacity: 0, y: 18, scale: 0.97 },
-      { opacity: 1, y: 0, scale: 1, duration: 0.48, stagger: 0.045, ease: MOTION.easeOutExpo }
+      { opacity: 0, y: 16, scale: 0.98 },
+      { opacity: 1, y: 0, scale: 1, duration: MOTION.tabDuration, stagger: 0.04, ease: MOTION.easeOutExpo }
     );
   }, [collection, discipline, reducedMotion]);
 
