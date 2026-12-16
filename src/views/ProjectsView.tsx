@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import gsap from 'gsap';
 import { PROJECTS, type ProjectCollection, type ProjectDiscipline, type ProjectItem } from '../data/projects';
 import { MOTION } from '../config/motion';
-import { useLenisScroll } from '../hooks/useLenisScroll';
 import { audioEngine } from '../engine/AudioEngine';
 import { ProjectArtwork } from '../components/ProjectArtwork';
 
@@ -84,10 +83,15 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
     });
   }, [reducedMotion]);
 
-  useLenisScroll(scrollContainerRef, true, handleScroll);
+  useEffect(() => {
+    if (reducedMotion) return;
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, [handleScroll, reducedMotion]);
 
   return (
     <section
+      id="section-projects"
       ref={scrollContainerRef}
       className="view-projects"
       aria-label="Selected Projects & Original Productions"
@@ -95,7 +99,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
     >
       <div className="projects-inner">
         <div className="projects-header">
-          <h1 className="projects-title">Selected Projects</h1>
+          <h2 className="projects-title">Selected Projects</h2>
 
           <div className="projects-collection-tabs" role="tablist" aria-label="Project Collection">
             {(

@@ -1,4 +1,7 @@
 import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
+import Lenis from 'lenis';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SpeedInsights } from '@vercel/speed-insights/react';
 import type { RouteId } from './config/tokens';
 import { getProjectSlugFromSearch, pathToRoute, routeToPath } from './config/routes';
@@ -8,20 +11,17 @@ import { audioEngine } from './engine/AudioEngine';
 import { WorldScene } from './engine/WorldScene';
 import { usePointer } from './hooks/usePointer';
 import { useReducedMotion } from './hooks/useReducedMotion';
-import { LoaderEntrance } from './components/LoaderEntrance';
 import { CustomCursor } from './components/CustomCursor';
 import { HudChrome } from './components/HudChrome';
 import { HomeView } from './views/HomeView';
+import { AboutView } from './views/AboutView';
+import { DivisionsView } from './views/DivisionsView';
+import { ProjectsView } from './views/ProjectsView';
+import { ContactView } from './views/ContactView';
+import { SiteFooter } from './components/SiteFooter';
 
-const DivisionsView = lazy(() =>
-  import('./views/DivisionsView').then((m) => ({ default: m.DivisionsView }))
-);
-const ProjectsView = lazy(() =>
-  import('./views/ProjectsView').then((m) => ({ default: m.ProjectsView }))
-);
-const ContactView = lazy(() =>
-  import('./views/ContactView').then((m) => ({ default: m.ContactView }))
-);
+gsap.registerPlugin(ScrollTrigger);
+
 const MenuDrawer = lazy(() =>
   import('./components/MenuDrawer').then((m) => ({ default: m.MenuDrawer }))
 );
@@ -36,15 +36,21 @@ function resolveInitialProject(): ProjectItem | null {
   return PROJECTS.find((p) => p.slug === slug) ?? null;
 }
 
+const SECTION_IDS: Record<RouteId, string> = {
+  index: 'section-index',
+  divisions: 'section-divisions',
+  projects: 'section-projects',
+  contact: 'section-contact',
+};
+
 export const App: React.FC = () => {
   const glContainerRef = useRef<HTMLDivElement>(null);
   const worldRef = useRef<WorldScene | null>(null);
+  const lenisRef = useRef<Lenis | null>(null);
   const reducedMotion = useReducedMotion();
 
-  const [sceneReady, setSceneReady] = useState(false);
-  const [hasEntered, setHasEntered] = useState(false);
   const [hasInteracted, setHasInteracted] = useState(false);
-  const [route, setRoute] = useState<RouteId>(() =>
+  const [activeSection, setActiveSection] = useState<RouteId>(() =>
     typeof window !== 'undefined' ? pathToRoute(window.location.pathname) : 'index'
   );
   const [menuOpen, setMenuOpen] = useState(false);
@@ -53,17 +59,6 @@ export const App: React.FC = () => {
   const [projectFilter, setProjectFilter] = useState<ProjectDiscipline | 'All'>('All');
   const [contactService, setContactService] = useState<string>('Digital Marketing');
   const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(resolveInitialProject);
-  const [isMobileViewport, setIsMobileViewport] = useState<boolean>(() =>
-    typeof window !== 'undefined' ? window.innerWidth <= 768 : false
-  );
-
-  useEffect(() => {
-    const mq = window.matchMedia('(max-width: 768px)');
-    const update = () => setIsMobileViewport(mq.matches);
-    update();
-    mq.addEventListener('change', update);
-    return () => mq.removeEventListener('change', update);
-  }, []);
 
   const handleDragSuccess = useCallback(() => {
     setHasInteracted(true);
@@ -71,15 +66,13 @@ export const App: React.FC = () => {
 
   const pointerRef = usePointer(handleDragSuccess);
 
+  // Initialize persistent 3D WebGL world immediately behind Hero
   useEffect(() => {
     const container = glContainerRef.current;
     if (!container) return;
 
-    const world = new WorldScene(container, pointerRef, reducedMotion, () => {
-      setSceneReady(true);
-    });
+    const world = new WorldScene(container, pointerRef, reducedMotion);
     worldRef.current = world;
-    // Sync initial camera to deep-linked route if not index
     const initialRoute = pathToRoute(window.location.pathname);
     if (initialRoute !== 'index') {
       world.setRoute(initialRoute);
@@ -101,8 +94,125 @@ export const App: React.FC = () => {
     worldRef.current?.setReducedMotion(reducedMotion);
   }, [reducedMotion]);
 
+  // Window-level Lenis smooth scrolling synced with GSAP ScrollTrigger
   useEffect(() => {
-    worldRef.current?.setRoute(route);
+    if (reducedMotion) return;
+
+    const lenis = new Lenis({
+      duration: 1.15,
+      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      smoothWheel: true,
+      touchMultiplier: 1.3,
+    });
+    lenisRef.current = lenis;
+    lenis.on('scroll', ScrollTrigger.update);
+
+    const tick = (time: number) => {
+      lenis.raf(time * 1000);
+    };
+    gsap.ticker.add(tick);
+    gsap.ticker.lagSmoothing(0);
+
+    return () => {
+      gsap.ticker.remove(tick);
+      lenis.destroy();
+      lenisRef.current = null;
+    };
+  }, [reducedMotion]);
+
+  // Pause background page scroll when ProjectModal is open
+  useEffect(() => {
+    if (selectedProject) {
+      document.body.style.overflow = 'hidden';
+      lenisRef.current?.stop();
+    } else {
+      document.body.style.overflow = '';
+      lenisRef.current?.start();
+    }
+  }, [selectedProject]);
+
+  const scrollToElement = useCallback(
+    (elementId: string, instant = false) => {
+      const el = document.getElementById(elementId);
+      if (!el) return;
+      if (instant || reducedMotion) {
+        el.scrollIntoView({ behavior: 'auto', block: 'start' });
+        return;
+      }
+      if (lenisRef.current) {
+        lenisRef.current.scrollTo(el, { duration: 1.05 });
+      } else {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    },
+    [reducedMotion]
+  );
+
+  // Scroll to deep-linked section on initial load
+  useEffect(() => {
+    const initialRoute = pathToRoute(window.location.pathname);
+    if (initialRoute !== 'index') {
+      requestAnimationFrame(() => {
+        scrollToElement(SECTION_IDS[initialRoute], true);
+      });
+    }
+  }, [scrollToElement]);
+
+  // Active section tracking via IntersectionObserver
+  useEffect(() => {
+    const entriesMap = new Map<RouteId, number>();
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          const id = entry.target.id;
+          const mapped: RouteId | null =
+            id === 'section-index' || id === 'section-about'
+              ? 'index'
+              : id === 'section-divisions'
+                ? 'divisions'
+                : id === 'section-projects'
+                  ? 'projects'
+                  : id === 'section-contact'
+                    ? 'contact'
+                    : null;
+          if (mapped) {
+            entriesMap.set(mapped, entry.intersectionRatio);
+          }
+        });
+
+        let bestRoute: RouteId = 'index';
+        let bestRatio = -1;
+        (['index', 'divisions', 'projects', 'contact'] as RouteId[]).forEach((r) => {
+          const ratio = entriesMap.get(r) ?? 0;
+          if (ratio > bestRatio) {
+            bestRatio = ratio;
+            bestRoute = r;
+          }
+        });
+
+        if (bestRatio > 0.08) {
+          setActiveSection(bestRoute);
+        }
+      },
+      {
+        threshold: [0.1, 0.25, 0.45, 0.65],
+        rootMargin: '-12% 0px -25% 0px',
+      }
+    );
+
+    ['section-index', 'section-about', 'section-divisions', 'section-projects', 'section-contact'].forEach(
+      (id) => {
+        const el = document.getElementById(id);
+        if (el) observer.observe(el);
+      }
+    );
+
+    return () => observer.disconnect();
+  }, []);
+
+  // Sync 3D camera atmosphere and dynamic SEO metadata to active visible section
+  useEffect(() => {
+    worldRef.current?.setRoute(activeSection);
 
     const metaMap: Record<RouteId, { title: string; desc: string }> = {
       index: {
@@ -125,7 +235,7 @@ export const App: React.FC = () => {
       },
     };
 
-    const currentMeta = metaMap[route];
+    const currentMeta = metaMap[activeSection];
     document.title = currentMeta.title;
     const descEl = document.querySelector('meta[name="description"]');
     if (descEl) descEl.setAttribute('content', currentMeta.desc);
@@ -133,10 +243,10 @@ export const App: React.FC = () => {
     if (canonicalEl) {
       canonicalEl.setAttribute(
         'href',
-        `https://aaryavartventures.com${routeToPath(route, selectedProject?.slug)}`
+        `https://aaryavartventures.com${routeToPath(activeSection, selectedProject?.slug)}`
       );
     }
-  }, [route, selectedProject]);
+  }, [activeSection, selectedProject]);
 
   // Browser Back / Forward synchronization
   useEffect(() => {
@@ -144,19 +254,15 @@ export const App: React.FC = () => {
       const nextRoute = pathToRoute(window.location.pathname);
       const slug = getProjectSlugFromSearch(window.location.search);
       const nextProject = slug ? PROJECTS.find((p) => p.slug === slug) ?? null : null;
-      setRoute(nextRoute);
       setSelectedProject(nextProject);
       setMenuOpen(false);
+      setActiveSection(nextRoute);
+      scrollToElement(SECTION_IDS[nextRoute]);
     };
 
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
-  }, []);
-
-  const handleEnter = useCallback((withAudio: boolean) => {
-    setIsMuted(!withAudio);
-    setHasEntered(true);
-  }, []);
+  }, [scrollToElement]);
 
   const handleNavigate = useCallback(
     (next: RouteId) => {
@@ -166,151 +272,129 @@ export const App: React.FC = () => {
         window.history.pushState({ route: next }, '', targetPath);
       }
       setSelectedProject(null);
-      setRoute(next);
-      if (next !== 'projects') {
-        setProjectCollection('all');
-        setProjectFilter('All');
-      }
+      setActiveSection(next);
+      scrollToElement(SECTION_IDS[next]);
     },
-    []
+    [scrollToElement]
   );
 
   const handleSelectProject = useCallback((project: ProjectItem | null) => {
     setSelectedProject(project);
     if (project) {
       const targetPath = routeToPath('projects', project.slug);
-      const currentFull = window.location.pathname + window.location.search;
-      if (currentFull !== targetPath) {
+      if (window.location.pathname + window.location.search !== targetPath) {
         window.history.pushState({ route: 'projects', projectSlug: project.slug }, '', targetPath);
       }
     } else {
       const targetPath = routeToPath('projects');
-      const currentFull = window.location.pathname + window.location.search;
-      if (currentFull !== targetPath) {
+      if (window.location.pathname + window.location.search !== targetPath) {
         window.history.pushState({ route: 'projects' }, '', targetPath);
       }
     }
   }, []);
 
   const handleToggleMute = useCallback(() => {
-    const muted = audioEngine.toggleMute();
-    setIsMuted(muted);
+    if (audioEngine.getMuted()) {
+      audioEngine.init(true);
+      setIsMuted(false);
+    } else {
+      const muted = audioEngine.toggleMute();
+      setIsMuted(muted);
+    }
   }, []);
 
   const handleExploreDivisionProjects = useCallback(
     (filter: ProjectDiscipline) => {
       setProjectCollection('all');
       setProjectFilter(filter);
-      const targetPath = routeToPath('projects');
-      if (window.location.pathname + window.location.search !== targetPath) {
-        window.history.pushState({ route: 'projects' }, '', targetPath);
-      }
-      setRoute('projects');
+      handleNavigate('projects');
     },
-    []
+    [handleNavigate]
   );
 
   const handleOpenOriginalProductions = useCallback(() => {
     setProjectCollection('original');
     setProjectFilter('All');
-    const targetPath = routeToPath('projects');
-    if (window.location.pathname + window.location.search !== targetPath) {
-      window.history.pushState({ route: 'projects' }, '', targetPath);
-    }
-    setSelectedProject(null);
-    setRoute('projects');
-  }, []);
+    handleNavigate('projects');
+  }, [handleNavigate]);
 
-  const handleRequestDivisionEnquiry = useCallback((serviceName: string) => {
-    setContactService(serviceName);
-    const targetPath = routeToPath('contact');
-    if (window.location.pathname + window.location.search !== targetPath) {
-      window.history.pushState({ route: 'contact' }, '', targetPath);
-    }
-    setSelectedProject(null);
-    setRoute('contact');
-  }, []);
+  const handleRequestDivisionEnquiry = useCallback(
+    (serviceName: string) => {
+      setContactService(serviceName);
+      handleNavigate('contact');
+    },
+    [handleNavigate]
+  );
 
   return (
-    <div className={`app-shell route-${route}`}>
+    <div className={`app-shell route-${activeSection}`}>
       <div ref={glContainerRef} id="gl-container" aria-hidden="true" />
       <div className="film-grain" aria-hidden="true" />
 
-      <CustomCursor reducedMotion={reducedMotion} currentRoute={route} />
+      <CustomCursor reducedMotion={reducedMotion} currentRoute={activeSection} />
 
-      {!hasEntered && (
-        <LoaderEntrance
-          onEnter={handleEnter}
+      <HudChrome
+        currentRoute={activeSection}
+        onNavigate={handleNavigate}
+        menuOpen={menuOpen}
+        onToggleMenu={() => setMenuOpen((prev) => !prev)}
+        isMuted={isMuted}
+        onToggleMute={handleToggleMute}
+        onOpenOriginalProductions={handleOpenOriginalProductions}
+        hideFooter={activeSection !== 'index' || Boolean(selectedProject) || menuOpen}
+      />
+
+      <main className="stage-overlay">
+        <HomeView
+          onNavigate={handleNavigate}
           reducedMotion={reducedMotion}
-          sceneReady={sceneReady}
+          hasInteracted={hasInteracted}
         />
-      )}
 
-      {hasEntered && (
-        <>
-          <HudChrome
-            currentRoute={route}
-            onNavigate={handleNavigate}
-            menuOpen={menuOpen}
-            onToggleMenu={() => setMenuOpen((prev) => !prev)}
-            isMuted={isMuted}
-            onToggleMute={handleToggleMute}
-            onOpenOriginalProductions={handleOpenOriginalProductions}
-            hideFooter={
-              route === 'projects' ||
-              Boolean(selectedProject) ||
-              menuOpen ||
-              (isMobileViewport && (route === 'contact' || route === 'divisions'))
-            }
-          />
+        <AboutView
+          onNavigate={handleNavigate}
+          reducedMotion={reducedMotion}
+        />
 
-          <main className="stage-overlay">
-            {route === 'index' && (
-              <HomeView
-                onNavigate={handleNavigate}
-                reducedMotion={reducedMotion}
-                hasInteracted={hasInteracted}
-              />
-            )}
-            <Suspense fallback={null}>
-              {route === 'divisions' && (
-                <DivisionsView
-                  onExploreProjects={handleExploreDivisionProjects}
-                  onRequestEnquiry={handleRequestDivisionEnquiry}
-                  reducedMotion={reducedMotion}
-                />
-              )}
-              {route === 'projects' && (
-                <ProjectsView
-                  initialCollection={projectCollection}
-                  initialDiscipline={projectFilter}
-                  onSelectProject={handleSelectProject}
-                  reducedMotion={reducedMotion}
-                />
-              )}
-              {route === 'contact' && <ContactView initialService={contactService} />}
-            </Suspense>
-          </main>
+        <DivisionsView
+          onExploreProjects={handleExploreDivisionProjects}
+          onRequestEnquiry={handleRequestDivisionEnquiry}
+          reducedMotion={reducedMotion}
+        />
 
-          <Suspense fallback={null}>
-            <MenuDrawer
-              isOpen={menuOpen}
-              currentRoute={route}
-              onNavigate={handleNavigate}
-              onClose={() => setMenuOpen(false)}
-              reducedMotion={reducedMotion}
-            />
+        <ProjectsView
+          initialCollection={projectCollection}
+          initialDiscipline={projectFilter}
+          onSelectProject={handleSelectProject}
+          reducedMotion={reducedMotion}
+        />
 
-            <ProjectModal
-              project={selectedProject}
-              onClose={() => handleSelectProject(null)}
-              onSelectProject={handleSelectProject}
-              allProjects={PROJECTS}
-              reducedMotion={reducedMotion}
-            />
-          </Suspense>
-        </>
-      )}
+        <ContactView initialService={contactService} />
+      </main>
+
+      <SiteFooter
+        onNavigate={handleNavigate}
+        onScrollToAbout={() => scrollToElement('section-about')}
+      />
+
+      <Suspense fallback={null}>
+        <MenuDrawer
+          isOpen={menuOpen}
+          currentRoute={activeSection}
+          onNavigate={handleNavigate}
+          onClose={() => setMenuOpen(false)}
+          reducedMotion={reducedMotion}
+        />
+
+        <ProjectModal
+          project={selectedProject}
+          onClose={() => handleSelectProject(null)}
+          onSelectProject={handleSelectProject}
+          allProjects={PROJECTS}
+          reducedMotion={reducedMotion}
+        />
+      </Suspense>
+
       <SpeedInsights />
     </div>
   );

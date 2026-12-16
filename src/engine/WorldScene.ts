@@ -158,8 +158,6 @@ export class WorldScene {
   private routeFov = CAMERA_PRESETS.index.fov;
   private currentRoute: RouteId = 'index';
   private aspect = 1;
-  private wheelDolly = 0;
-  private targetWheelDolly = 0;
 
   private smoothPointer = new THREE.Vector2(0, 0);
   private dragOffset = new THREE.Vector2(0, 0);
@@ -238,7 +236,6 @@ export class WorldScene {
     this.buildMotes();
 
     window.addEventListener('resize', this.handleResize);
-    window.addEventListener('wheel', this.handleWheel, { passive: true });
 
     // Render first frame synchronously so canvas is ready behind loader
     this.renderer.render(this.scene, this.camera);
@@ -572,20 +569,8 @@ export class WorldScene {
     };
   }
 
-  private handleWheel = (e: WheelEvent): void => {
-    if (this.currentRoute !== 'index' || this.reducedMotion) return;
-    this.targetWheelDolly = THREE.MathUtils.clamp(
-      this.targetWheelDolly + e.deltaY * 0.0012,
-      -0.85,
-      0.85
-    );
-  };
-
   public setRoute(route: RouteId): void {
     this.currentRoute = route;
-    if (route !== 'index') {
-      this.targetWheelDolly = 0;
-    }
     const preset = this.getResponsivePreset(route, this.aspect);
     this.routeTween?.kill();
 
@@ -727,8 +712,6 @@ export class WorldScene {
     }
 
     this.dragOffset.lerp(this.targetDragOffset, dragFactor);
-    this.targetWheelDolly *= 1 - springFactor;
-    this.wheelDolly += (this.targetWheelDolly - this.wheelDolly) * dragFactor;
 
     const parallaxX = this.reducedMotion ? 0 : this.smoothPointer.x * 0.55;
     const parallaxY = this.reducedMotion ? 0 : this.smoothPointer.y * 0.25;
@@ -737,7 +720,7 @@ export class WorldScene {
     this.camera.position.set(
       this.routeBasePos.x + parallaxX + this.dragOffset.x,
       finalY,
-      this.routeBasePos.z + this.wheelDolly
+      this.routeBasePos.z
     );
     this.camera.lookAt(
       this.routeBaseTarget.x + parallaxX * 0.25,
@@ -781,7 +764,6 @@ export class WorldScene {
     this.routeTween?.kill();
     cancelAnimationFrame(this.rafId);
     window.removeEventListener('resize', this.handleResize);
-    window.removeEventListener('wheel', this.handleWheel);
     this.renderer.domElement.removeEventListener('webglcontextlost', this.handleContextLost);
     this.renderer.domElement.removeEventListener('webglcontextrestored', this.handleContextRestored);
     this.mineralTex.dispose();

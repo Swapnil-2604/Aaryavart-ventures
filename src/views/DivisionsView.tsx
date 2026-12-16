@@ -29,7 +29,12 @@ export const DivisionsView: React.FC<DivisionsViewProps> = ({
   }, [activeId, reducedMotion]);
 
   return (
-    <section className="view-divisions" aria-label="Aaryavart Ventures Divisions" data-no-drag="true">
+    <section
+      id="section-divisions"
+      className="view-divisions"
+      aria-label="Aaryavart Ventures Divisions"
+      data-no-drag="true"
+    >
       <div className="divisions-layout">
         <div className="divisions-list" role="tablist" aria-label="Business Divisions">
           <p className="divisions-eyebrow">THREE INTEGRATED DIVISIONS</p>

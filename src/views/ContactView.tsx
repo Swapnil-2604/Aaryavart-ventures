@@ -106,10 +106,10 @@ export const ContactView: React.FC<ContactViewProps> = ({
   };
 
   return (
-    <section className="view-contact" aria-label="Contact Aaryavart Ventures" data-no-drag="true">
+    <section id="section-contact" className="view-contact" aria-label="Contact Aaryavart Ventures" data-no-drag="true">
       <div className="contact-panel">
         <div className="contact-left">
-          <h1 className="contact-heading">Say hello</h1>
+          <h2 className="contact-heading">Say hello</h2>
           <p className="contact-sub">
             WE LOOK FORWARD
             <br />

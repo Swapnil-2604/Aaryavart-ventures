@@ -34,8 +34,8 @@ body,
   margin: 0;
   padding: 0;
   width: 100%;
-  height: 100%;
-  overflow: hidden;
+  min-height: 100%;
+  overflow-x: clip;
   background-color: var(--obsidian);
   color: var(--ink-light);
   font-family: var(--font-sans);
@@ -63,9 +63,8 @@ a {
 
 .app-shell {
   position: relative;
-  width: 100vw;
-  height: 100vh;
-  overflow: hidden;
+  width: 100%;
+  min-height: 100vh;
 }
 
 #gl-container {
@@ -472,25 +471,37 @@ a {
   opacity: 0.82;
 }
 
-/* Stage Overlay */
+/* Stage Overlay (Single-Page Vertical Flow) */
 .stage-overlay {
   position: relative;
-  z-index: 10;
+  z-index: var(--z-stage);
   width: 100%;
-  height: 100%;
   pointer-events: none;
 }
 
 /* Home View */
 .view-home {
+  position: relative;
   width: 100%;
-  height: 100%;
+  min-height: 100vh;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   text-align: center;
   padding: 0 24px;
+  scroll-margin-top: 0;
+}
+
+.view-home::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 140px;
+  background: linear-gradient(180deg, transparent 0%, var(--obsidian) 100%);
+  pointer-events: none;
 }
 
 .home-hero {
@@ -555,7 +566,7 @@ a {
 }
 
 .home-hero__actions {
-  margin-top: 28px;
+  margin-top: 34px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -564,8 +575,8 @@ a {
 }
 
 .home-drag-hint {
-  position: fixed;
-  bottom: 84px;
+  position: absolute;
+  bottom: 92px;
   font-size: 0.65rem;
   letter-spacing: 0.18em;
   color: rgba(244, 241, 236, 0.56);
@@ -578,15 +589,116 @@ a {
   pointer-events: none;
 }
 
-/* Divisions View */
+/* About / Who We Are View (Solid Obsidian) */
+.view-about {
+  position: relative;
+  width: 100%;
+  padding: 148px 6vw;
+  background-color: var(--obsidian);
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  pointer-events: auto;
+  scroll-margin-top: 64px;
+}
+
+.about-inner {
+  max-width: 1160px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1.15fr 0.95fr;
+  gap: 72px;
+  align-items: start;
+}
+
+.about-eyebrow {
+  margin: 0 0 18px;
+  font-size: 0.72rem;
+  letter-spacing: 0.18em;
+  color: var(--electric-orange);
+}
+
+.about-heading {
+  margin: 0 0 24px;
+  line-height: 1.06;
+  font-size: clamp(2.35rem, 4.3vw, 3.55rem);
+  font-weight: 400;
+}
+
+.about-heading__serif {
+  font-family: var(--font-serif);
+  font-style: italic;
+}
+
+.about-heading__sans {
+  font-family: var(--font-sans);
+  letter-spacing: -0.025em;
+}
+
+.about-body {
+  margin: 0 0 34px;
+  max-width: 52ch;
+  font-family: var(--font-body);
+  font-size: 1.04rem;
+  line-height: 1.75;
+  color: rgba(244, 241, 236, 0.8);
+}
+
+.about-pillars {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.about-pillar {
+  padding: 24px 26px;
+  border-radius: 14px;
+  background: #131317;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  transition: border-color 0.25s ease, transform 0.25s ease;
+}
+
+.about-pillar:hover {
+  border-color: rgba(255, 85, 0, 0.45);
+  transform: translateY(-2px);
+}
+
+.about-pillar__num {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--electric-orange);
+  letter-spacing: 0.12em;
+}
+
+.about-pillar__title {
+  margin: 8px 0 8px;
+  font-size: 1.18rem;
+  font-weight: 500;
+}
+
+.about-pillar__text {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  line-height: 1.65;
+  color: rgba(244, 241, 236, 0.74);
+}
+
+/* Divisions View (Warm Sandstone Architectural Presentation) */
 .view-divisions {
   width: 100%;
-  height: 100%;
+  min-height: 92vh;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 96px 6vw 96px;
+  padding: 132px 6vw;
+  background: linear-gradient(
+    180deg,
+    var(--obsidian) 0%,
+    rgba(42, 32, 26, 0.84) 12%,
+    rgba(54, 40, 32, 0.72) 86%,
+    #ede8e1 100%
+  );
   pointer-events: auto;
+  scroll-margin-top: 64px;
 }
 
 .divisions-layout {
@@ -725,16 +837,20 @@ a {
   color: rgba(244, 241, 236, 0.88);
 }
 
-/* Projects View */
+/* Projects View (Light Editorial Portfolio) */
 .view-projects {
   width: 100%;
-  height: 100%;
-  overflow-y: auto;
   pointer-events: auto;
   color: var(--ink-dark);
-  background: linear-gradient(180deg, rgba(242, 239, 234, 0.92) 0%, rgba(236, 232, 226, 0.86) 100%);
-  backdrop-filter: blur(8px);
-  padding: 108px 6vw 96px;
+  background: linear-gradient(
+    180deg,
+    #ede8e1 0%,
+    #f2efea 8%,
+    #f2efea 92%,
+    rgba(22, 19, 20, 0.92) 100%
+  );
+  padding: 124px 6vw 140px;
+  scroll-margin-top: 64px;
 }
 
 .projects-inner {
@@ -812,7 +928,7 @@ a {
 .projects-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 36px 28px;
+  gap: 48px 34px;
 }
 
 .project-card {
@@ -917,16 +1033,91 @@ a {
   color: var(--electric-orange);
 }
 
-/* Contact View */
+/* Contact View (Dark Cinematic Composition) */
 .view-contact {
   width: 100%;
-  height: 100%;
-  overflow-y: auto;
+  min-height: 92vh;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 96px 6vw 104px;
+  padding: 128px 6vw;
+  background: linear-gradient(
+    180deg,
+    rgba(16, 14, 16, 0.6) 0%,
+    rgba(11, 11, 13, 0.72) 82%,
+    #070709 100%
+  );
   pointer-events: auto;
+  scroll-margin-top: 64px;
+}
+
+/* Minimal Black Grounded Footer */
+.site-footer {
+  position: relative;
+  z-index: var(--z-stage);
+  width: 100%;
+  background: #070709;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 72px 6vw 52px;
+  pointer-events: auto;
+}
+
+.site-footer__inner {
+  max-width: 1180px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr;
+  gap: 36px;
+  align-items: start;
+}
+
+.site-footer__logo {
+  margin: 0 0 10px;
+  font-size: 1.25rem;
+  letter-spacing: -0.02em;
+}
+
+.site-footer__tagline {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 0.84rem;
+  line-height: 1.6;
+  color: rgba(244, 241, 236, 0.65);
+}
+
+.site-footer__nav {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.site-footer__nav button {
+  font-size: 0.88rem;
+  color: rgba(244, 241, 236, 0.82);
+  transition: color 0.2s ease;
+}
+
+.site-footer__nav button:hover {
+  color: var(--electric-orange);
+}
+
+.site-footer__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.site-footer__email {
+  font-size: 0.92rem;
+  color: var(--electric-orange);
+  font-weight: 500;
+}
+
+.site-footer__copy {
+  font-size: 0.78rem;
+  color: rgba(244, 241, 236, 0.56);
 }
 
 .contact-panel {
@@ -1480,9 +1671,11 @@ a {
 
 /* Responsive Breakpoints */
 @media (max-width: 960px) {
+  .about-inner,
   .divisions-layout,
   .contact-panel,
-  .project-modal__content {
+  .project-modal__content,
+  .site-footer__inner {
     grid-template-columns: 1fr;
     gap: 24px;
   }

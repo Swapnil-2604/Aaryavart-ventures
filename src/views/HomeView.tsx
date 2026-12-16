@@ -183,7 +183,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   };
 
   return (
-    <section className="view-home" aria-label="Aaryavart Ventures Introduction">
+    <section id="section-index" className="view-home" aria-label="Aaryavart Ventures Introduction">
       {/* Lightweight SVG displacement filter (inactive / scale=0 when idle) */}
       <svg className="liquid-filter-defs" aria-hidden="true" focusable="false">
         <defs>

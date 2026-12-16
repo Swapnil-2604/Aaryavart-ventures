@@ -1,0 +1,55 @@
+import React from 'react';
+import type { RouteId } from '../config/tokens';
+import { audioEngine } from '../engine/AudioEngine';
+
+interface SiteFooterProps {
+  onNavigate: (route: RouteId) => void;
+  onScrollToAbout: () => void;
+}
+
+export const SiteFooter: React.FC<SiteFooterProps> = ({ onNavigate, onScrollToAbout }) => {
+  const handleNav = (route: RouteId) => {
+    audioEngine.playClick();
+    onNavigate(route);
+  };
+
+  return (
+    <footer id="section-footer" className="site-footer" data-no-drag="true">
+      <div className="site-footer__inner">
+        <div className="site-footer__brand">
+          <p className="site-footer__logo">
+            <strong>aaryavart</strong> ventures®
+          </p>
+          <p className="site-footer__tagline">
+            Digital Marketing · Technology &amp; Web Development · Films &amp; Creative Production
+          </p>
+        </div>
+
+        <nav className="site-footer__nav" aria-label="Footer Navigation">
+          <button type="button" onClick={() => handleNav('index')}>
+            Index
+          </button>
+          <button type="button" onClick={onScrollToAbout}>
+            About
+          </button>
+          <button type="button" onClick={() => handleNav('divisions')}>
+            Services
+          </button>
+          <button type="button" onClick={() => handleNav('projects')}>
+            Projects
+          </button>
+          <button type="button" onClick={() => handleNav('contact')}>
+            Contact
+          </button>
+        </nav>
+
+        <div className="site-footer__meta">
+          <a href="mailto:projects@aaryavartventures.com" className="site-footer__email">
+            projects@aaryavartventures.com
+          </a>
+          <span className="site-footer__copy">©2026 Aaryavart Ventures. All rights reserved.</span>
+        </div>
+      </div>
+    </footer>
+  );
+};
