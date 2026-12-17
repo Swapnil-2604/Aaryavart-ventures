@@ -150,7 +150,7 @@ export const ProjectArtwork: React.FC<ProjectArtworkProps> = ({
           alt={project.title}
           loading="lazy"
           decoding="async"
-          className="project-artwork__img"
+          className={`project-artwork__img${project.coverFit === 'contain' ? ' is-contain' : ''}`}
         />
       )}
 

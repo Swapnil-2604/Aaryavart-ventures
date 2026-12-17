@@ -91,7 +91,18 @@ export const PodcastView: React.FC<PodcastViewProps> = ({
         </div>
 
         <div className="podcast-copy podcast-reveal">
-          <p className="podcast-eyebrow">{PODCAST_SHOWCASE.eyebrow}</p>
+          <div className="podcast-brand-row">
+            {PODCAST_SHOWCASE.logoUrl && (
+              <img
+                src={PODCAST_SHOWCASE.logoUrl}
+                alt="POS – Piece of Stories logo"
+                className="podcast-pos-logo"
+                loading="lazy"
+                decoding="async"
+              />
+            )}
+            <p className="podcast-eyebrow">{PODCAST_SHOWCASE.eyebrow}</p>
+          </div>
           <h2 className="podcast-title">{PODCAST_SHOWCASE.title}</h2>
           <p className="podcast-desc">{PODCAST_SHOWCASE.description}</p>
           <div className="podcast-actions">

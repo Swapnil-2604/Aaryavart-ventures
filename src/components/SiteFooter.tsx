@@ -1,6 +1,7 @@
 import React from 'react';
 import type { RouteId } from '../config/tokens';
 import { audioEngine } from '../engine/AudioEngine';
+import { CONTACT_INFO } from '../data/contact';
 import { BrandMark } from './BrandMark';
 
 interface SiteFooterProps {
@@ -48,10 +49,15 @@ export const SiteFooter: React.FC<SiteFooterProps> = ({ onNavigate, onScrollToAb
         </nav>
 
         <div className="site-footer__meta">
-          <a href="mailto:projects@aaryavartventures.com" className="site-footer__email">
-            projects@aaryavartventures.com
+          <a href={`mailto:${CONTACT_INFO.email}`} className="site-footer__email">
+            {CONTACT_INFO.email}
           </a>
-          <span className="site-footer__copy">©2026 Aaryavart Ventures. All rights reserved.</span>
+          <a href={CONTACT_INFO.phoneHref} className="site-footer__phone">
+            {CONTACT_INFO.phoneDisplay} · {CONTACT_INFO.hours}
+          </a>
+          <span className="site-footer__copy">
+            Pimple Saudagar, Pune · ©2026 Aaryavart Ventures. All rights reserved.
+          </span>
         </div>
       </div>
     </footer>

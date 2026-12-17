@@ -3,6 +3,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { MOTION } from '../config/motion';
 import { DIVISIONS, type DivisionItem } from '../data/divisions';
+import { ORIGINAL_VERTICALS } from '../data/services';
 import { audioEngine } from '../engine/AudioEngine';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -19,6 +20,7 @@ export const DivisionsView: React.FC<DivisionsViewProps> = ({
   reducedMotion = false,
 }) => {
   const [activeId, setActiveId] = useState<DivisionItem['id']>(DIVISIONS[0].id);
+  const [showAllVerticals, setShowAllVerticals] = useState(false);
   const sectionRef = useRef<HTMLElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const active = DIVISIONS.find((d) => d.id === activeId) ?? DIVISIONS[0];
@@ -76,7 +78,7 @@ export const DivisionsView: React.FC<DivisionsViewProps> = ({
     <section
       id="section-divisions"
       ref={sectionRef}
-      className="view-divisions"
+      className={`view-divisions${showAllVerticals ? ' is-expanded' : ''}`}
       aria-label="Aaryavart Ventures Divisions"
       data-no-drag="true"
     >
@@ -149,9 +151,42 @@ export const DivisionsView: React.FC<DivisionsViewProps> = ({
               <span>Start {active.filterKey} Enquiry</span>
               <span aria-hidden="true">↘</span>
             </button>
+            <button
+              type="button"
+              className="btn-pill btn-pill--ghost"
+              aria-expanded={showAllVerticals}
+              onClick={() => {
+                audioEngine.playClick();
+                setShowAllVerticals((prev) => !prev);
+              }}
+            >
+              <span>{showAllVerticals ? 'Hide 6 growth verticals' : 'Browse all 6 growth verticals'}</span>
+              <span aria-hidden="true">{showAllVerticals ? '−' : '+'}</span>
+            </button>
           </div>
         </div>
       </div>
+
+      {showAllVerticals && (
+        <div className="verticals-drawer" aria-label="Six Growth Verticals Service Directory">
+          <div className="verticals-drawer__grid">
+            {ORIGINAL_VERTICALS.map((v) => (
+              <article key={v.id} className="vertical-card">
+                <div className="vertical-card__head">
+                  <span className="vertical-card__num">{v.index}</span>
+                  <h3 className="vertical-card__title">{v.title}</h3>
+                </div>
+                <p className="vertical-card__summary">{v.summary}</p>
+                <ul className="vertical-card__list">
+                  {v.services.map((srv) => (
+                    <li key={srv}>{srv}</li>
+                  ))}
+                </ul>
+              </article>
+            ))}
+          </div>
+        </div>
+      )}
     </section>
   );
 };

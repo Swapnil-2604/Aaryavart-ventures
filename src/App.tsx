@@ -16,6 +16,7 @@ import { HudChrome } from './components/HudChrome';
 import { HomeView } from './views/HomeView';
 import { AboutView } from './views/AboutView';
 import { DivisionsView } from './views/DivisionsView';
+import { StudioView } from './views/StudioView';
 import { ProductionView } from './views/ProductionView';
 import { ProjectsView } from './views/ProjectsView';
 import { PodcastView } from './views/PodcastView';
@@ -168,8 +169,9 @@ export const App: React.FC = () => {
     const ratiosById = new Map<string, number>();
     const idToRoute: Record<string, RouteId> = {
       'section-index': 'index',
-      'section-about': 'index',
+      'section-about': 'divisions',
       'section-divisions': 'divisions',
+      'section-studio': 'divisions',
       'section-production': 'divisions',
       'section-projects': 'projects',
       'section-podcast': 'divisions',
@@ -360,6 +362,11 @@ export const App: React.FC = () => {
 
         <DivisionsView
           onExploreProjects={handleExploreDivisionProjects}
+          onRequestEnquiry={handleRequestDivisionEnquiry}
+          reducedMotion={reducedMotion}
+        />
+
+        <StudioView
           onRequestEnquiry={handleRequestDivisionEnquiry}
           reducedMotion={reducedMotion}
         />

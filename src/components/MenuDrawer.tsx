@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { MOTION } from '../config/motion';
 import type { RouteId } from '../config/tokens';
+import { CONTACT_INFO } from '../data/contact';
 import { audioEngine } from '../engine/AudioEngine';
 
 interface MenuDrawerProps {
@@ -116,10 +117,13 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
 
         <div className="menu-drawer__footer">
           <div className="menu-drawer__contact">
-            <a href="mailto:hello@aaryavartventures.com" tabIndex={tabIdx} className="arrow-link">
-              ↳ hello@aaryavartventures.com
+            <a href={`mailto:${CONTACT_INFO.email}`} tabIndex={tabIdx} className="arrow-link">
+              ↳ {CONTACT_INFO.email}
             </a>
-            <span className="menu-drawer__note">Digital · Technology · Films</span>
+            <a href={CONTACT_INFO.phoneHref} tabIndex={tabIdx} className="arrow-link">
+              ↳ {CONTACT_INFO.phoneDisplay}
+            </a>
+            <span className="menu-drawer__note">Pune · {CONTACT_INFO.hours}</span>
           </div>
           <div className="menu-drawer__socials">
             <span className="menu-drawer__social-placeholder">↳ INSTAGRAM (SOON)</span>

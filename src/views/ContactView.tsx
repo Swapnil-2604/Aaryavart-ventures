@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { MOTION } from '../config/motion';
+import { CONTACT_INFO } from '../data/contact';
 import { audioEngine } from '../engine/AudioEngine';
 import { submitContactEnquiry, type ContactSubmissionResult } from '../services/contactAdapter';
 
@@ -142,17 +143,19 @@ export const ContactView: React.FC<ContactViewProps> = ({
     >
       <div className="contact-panel">
         <div className="contact-left">
-          <h2 className="contact-heading">Have an idea worth making?</h2>
-          <p className="contact-sub">Tell us what you want to make.</p>
+          <h2 className="contact-heading">{CONTACT_INFO.heading}</h2>
+          <p className="contact-sub">{CONTACT_INFO.subcopy}</p>
 
           <div className="contact-direct">
-            <span className="contact-direct__label">DIRECT STUDIO DESK</span>
-            <a href="mailto:projects@aaryavartventures.com" className="contact-email">
-              projects@aaryavartventures.com
+            <span className="contact-direct__label">{CONTACT_INFO.eyebrow}</span>
+            <a href={`mailto:${CONTACT_INFO.email}`} className="contact-email">
+              {CONTACT_INFO.email}
             </a>
-            <p className="contact-note">
-              Digital marketing campaigns, custom web applications, commercial films &amp; original productions.
+            <p className="contact-meta-line">
+              <a href={CONTACT_INFO.phoneHref}>{CONTACT_INFO.phoneDisplay}</a> · {CONTACT_INFO.hours}
             </p>
+            <p className="contact-address">{CONTACT_INFO.address}</p>
+            <p className="contact-note">{CONTACT_INFO.note}</p>
           </div>
         </div>
 

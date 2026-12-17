@@ -3,6 +3,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { MOTION } from '../config/motion';
 import type { RouteId } from '../config/tokens';
+import { ABOUT_CONTENT } from '../data/about';
 import { audioEngine } from '../engine/AudioEngine';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -11,24 +12,6 @@ interface AboutViewProps {
   onNavigate: (route: RouteId) => void;
   reducedMotion: boolean;
 }
-
-const PILLARS = [
-  {
-    num: '01',
-    title: 'Brand & Growth Systems',
-    text: 'Positioning, creative campaigns, social ecosystems, and performance marketing built to cut through noise.',
-  },
-  {
-    num: '02',
-    title: 'Interactive Web & Automation',
-    text: 'Custom websites, e-commerce architectures, web applications, and workflow automation engineered for precision.',
-  },
-  {
-    num: '03',
-    title: 'Cinema & Original Production',
-    text: 'Commercial and corporate films, event cinema, studio podcasts, photography, and experimental AI filmmaking.',
-  },
-];
 
 export const AboutView: React.FC<AboutViewProps> = ({ onNavigate, reducedMotion }) => {
   const sectionRef = useRef<HTMLElement>(null);
@@ -62,14 +45,34 @@ export const AboutView: React.FC<AboutViewProps> = ({ onNavigate, reducedMotion 
     >
       <div className="about-inner">
         <div className="about-lead about-reveal">
-          <p className="about-eyebrow">WHO WE ARE</p>
+          <p className="about-eyebrow">{ABOUT_CONTENT.eyebrow}</p>
           <h2 className="about-heading">
-            <span className="about-heading__serif">An independent creative studio.</span>{' '}
-            <span className="about-heading__sans">From the first idea to the final frame.</span>
+            <span className="about-heading__serif">{ABOUT_CONTENT.headlineSerif}</span>{' '}
+            <span className="about-heading__sans">{ABOUT_CONTENT.headlineSans}</span>
           </h2>
-          <p className="about-body">
-            Aaryavart Ventures is an integrated digital marketing, technology, and creative production company. We partner with ambitious businesses and individual clients—while producing our own independent films and visual experiments.
-          </p>
+          <p className="about-body">{ABOUT_CONTENT.summary}</p>
+
+          <div className="about-mission-vision">
+            <div>
+              <span className="about-mv__label">MISSION</span>
+              <p className="about-mv__text">{ABOUT_CONTENT.mission}</p>
+            </div>
+            <div>
+              <span className="about-mv__label">VISION</span>
+              <p className="about-mv__text">{ABOUT_CONTENT.vision}</p>
+            </div>
+          </div>
+
+          <div className="about-media-frame">
+            <img
+              src={ABOUT_CONTENT.images.clapper}
+              alt="Film clapperboard on set at Aaryavart Ventures"
+              loading="lazy"
+              decoding="async"
+              className="about-media-frame__img"
+            />
+          </div>
+
           <button
             type="button"
             className="btn-pill btn-pill--ghost"
@@ -84,7 +87,7 @@ export const AboutView: React.FC<AboutViewProps> = ({ onNavigate, reducedMotion 
         </div>
 
         <div className="about-pillars">
-          {PILLARS.map((p) => (
+          {ABOUT_CONTENT.reasons.map((p) => (
             <article key={p.num} className="about-pillar about-reveal">
               <span className="about-pillar__num">{p.num}</span>
               <h3 className="about-pillar__title">{p.title}</h3>

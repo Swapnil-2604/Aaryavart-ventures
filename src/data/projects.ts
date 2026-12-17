@@ -7,6 +7,7 @@ export type ProjectCategory =
   | 'Branding'
   | 'Technology'
   | 'AI & Experiment';
+
 export type ProjectMotif =
   | 'commerce'
   | 'campaign'
@@ -54,6 +55,7 @@ export interface ProjectItem {
   servicesDelivered: string[];
   coverImage?: string;
   coverSrcSet?: string;
+  coverFit?: 'cover' | 'contain';
   galleryImages?: ProjectGalleryItem[];
   videoPreviewUrl?: string;
   externalUrl?: string;
@@ -63,272 +65,289 @@ export interface ProjectItem {
 
 export const PROJECTS: ProjectItem[] = [
   {
-    id: 'proj-01',
-    slug: 'immersive-commerce-platform',
-    title: '[PLACEHOLDER] Spatial Commerce Flagship',
-    collection: 'client',
-    discipline: 'Technology',
-    categories: ['Technology'],
-    ownershipType: 'Client Commission',
-    motif: 'commerce',
-    subtitle: 'Web Application, UI/UX & Interactive 3D',
-    shortDescription:
-      'Custom e-commerce and WebGL product storytelling platform engineered by Aaryavart Technology & Web Development.',
-    year: '2026',
-    isPlaceholder: true,
-    palette: ['#121216', '#FF5500', '#2B2524'],
-    aspectLabel: 'CLIENT · TECHNOLOGY',
-    caseStudy: {
-      overview:
-        'Placeholder case study slot for an interactive digital flagship combining real-time product inspection with streamlined e-commerce checkout.',
-      challenge:
-        'Replace with the verified client problem statement once approved project assets are supplied.',
-      creativeDirection:
-        'Replace with the visual system, spatial layout philosophy, and motion language.',
-      execution:
-        'Replace with technical architecture, frontend stack, and business automation details.',
-    },
-    servicesDelivered: [
-      'Custom Web Application',
-      'UI/UX Architecture',
-      'E-commerce Checkout',
-      'Business Automation',
-    ],
-    productionNotes:
-      'Replace this placeholder with verified client project imagery, video reel, and approved project scope.',
-  },
-  {
-    id: 'proj-02',
-    slug: 'kinetic-brand-launch-campaign',
-    title: '[PLACEHOLDER] Kinetic Brand Launch',
-    collection: 'client',
-    discipline: 'Marketing',
-    categories: ['Campaigns', 'Branding'],
-    ownershipType: 'Client Commission',
-    motif: 'campaign',
-    subtitle: 'Branding, Creative Campaign & Performance',
-    shortDescription:
-      'Integrated brand identity, launch film, and multi-channel performance marketing campaign.',
-    year: '2026',
-    isPlaceholder: true,
-    palette: ['#1D1715', '#FF6A1A', '#D9C5B8'],
-    aspectLabel: 'CLIENT · MARKETING',
-    caseStudy: {
-      overview:
-        'Placeholder case study slot for a full-funnel brand positioning and digital launch campaign.',
-      challenge:
-        'Replace with verified market positioning goals and audience challenges.',
-      creativeDirection:
-        'Replace with campaign visual language, typography direction, and storytelling tone.',
-      execution:
-        'Replace with multi-channel rollout across social, digital advertising, and content strategy.',
-    },
-    servicesDelivered: [
-      'Brand Identity',
-      'Creative Campaign',
-      'Content Strategy',
-      'Performance Advertising',
-    ],
-    productionNotes:
-      'Replace with approved brand guidelines, campaign stills, and verified deliverables.',
-  },
-  {
-    id: 'proj-03',
-    slug: 'commercial-cinema-showcase',
-    title: '[PLACEHOLDER] Commercial & Brand Film',
-    collection: 'client',
-    discipline: 'Films',
-    categories: ['Films', 'Campaigns'],
-    ownershipType: 'Client Commission',
-    motif: 'cinema',
-    subtitle: 'Commercial Filmmaking & Cinematography',
-    shortDescription:
-      'Anamorphic commercial filmmaking, studio lighting direction, and color-graded advertisement production.',
-    year: '2026',
-    isPlaceholder: true,
-    palette: ['#0E1014', '#D9480F', '#6B625C'],
-    aspectLabel: 'CLIENT · FILMS',
-    caseStudy: {
-      overview:
-        'Placeholder case study slot for a commercial advertisement film produced by Aaryavart Films & Creative Production.',
-      challenge:
-        'Replace with the creative brief and production constraints.',
-      creativeDirection:
-        'Replace with cinematography references, lighting design, and pacing notes.',
-      execution:
-        'Replace with production workflow, camera package, sound design, and color grade.',
-    },
-    servicesDelivered: [
-      'Commercial Direction',
-      'Cinematography',
-      'Sound Design',
-      'Color Grading',
-    ],
-    productionNotes:
-      'Replace with final 4K film embed/thumbnail and production credits.',
-  },
-  {
-    id: 'proj-04',
-    slug: 'corporate-documentary-series',
-    title: '[PLACEHOLDER] Founder & Podcast Studio',
-    collection: 'client',
+    id: 'film-muskan',
+    slug: 'muskan-the-smile',
+    title: 'मुस्कान — Muskan',
+    collection: 'original',
     discipline: 'Films',
     categories: ['Films'],
-    ownershipType: 'Client Commission',
-    motif: 'podcast',
-    subtitle: 'Corporate Film & Multi-Cam Podcast',
+    ownershipType: 'Original Production',
+    motif: 'cinema',
+    subtitle: 'The Smile · Released Original Film',
     shortDescription:
-      'Multi-camera podcast production, executive storytelling, and corporate documentary filmmaking.',
+      'Original narrative film released under the Aaryavart Ventures banner.',
     year: '2025',
-    isPlaceholder: true,
-    palette: ['#16161B', '#FF5500', '#A3988E'],
-    aspectLabel: 'CLIENT · FILMS',
+    isPlaceholder: false,
+    palette: ['#181210', '#FF5500', '#33221A'],
+    aspectLabel: 'ORIGINAL · FILM',
+    coverImage: '/assets/work/film-muskan.jpg',
+    coverFit: 'contain',
     caseStudy: {
-      overview:
-        'Placeholder case study slot for studio podcast production and long-form corporate storytelling.',
-      challenge:
-        'Replace with client communication goals and multi-format distribution needs.',
-      creativeDirection:
-        'Replace with set design, acoustic treatment, and multi-angle framing approach.',
-      execution:
-        'Replace with recording pipeline, audio mastering, and social cutdown delivery.',
+      overview: 'Original short film released under the Aaryavart Ventures production banner.',
+      challenge: 'Story-driven narrative cinema produced end-to-end with an in-house crew.',
+      creativeDirection: 'Naturalistic framing and warm archival poster treatment.',
+      execution: 'Written, shot, edited, and finished by the Aaryavart Ventures film team.',
     },
-    servicesDelivered: [
-      'Multi-Cam Podcast',
-      'Corporate Film',
-      'Audio Mastering',
-      'Social Cutdowns',
+    servicesDelivered: ['Direction', 'Cinematography', 'Editing & Finishing'],
+    credits: [
+      { role: 'Director', name: 'Akshay Kadam' },
+      { role: 'Camera', name: 'Prashant Kamble' },
+      { role: 'Camera Assistant', name: 'Umesh Jadhav' },
     ],
-    productionNotes:
-      'Replace with studio session stills and episode reel.',
+    productionNotes: 'Released film from Aaryavart Ventures.',
   },
   {
-    id: 'proj-05',
-    slug: 'event-wedding-cinema-archive',
-    title: '[PLACEHOLDER] Signature Event Cinema',
-    collection: 'client',
-    discipline: 'Films',
-    categories: ['Films', 'Product Shoots'],
-    ownershipType: 'Client Commission',
-    motif: 'event',
-    subtitle: 'Event Film & Editorial Photography',
-    shortDescription:
-      'Bespoke wedding and live event cinematography paired with editorial still photography.',
-    year: '2025',
-    isPlaceholder: true,
-    palette: ['#1D1816', '#E85D04', '#DDD0C4'],
-    aspectLabel: 'CLIENT · PRODUCTION',
-    caseStudy: {
-      overview:
-        'Placeholder case study slot for documentary-style event cinematography and editorial photography.',
-      challenge:
-        'Replace with event coverage scope and fast-turnaround delivery requirements.',
-      creativeDirection:
-        'Replace with candid visual approach, natural light grading, and musical pacing.',
-      execution:
-        'Replace with multi-crew production notes and final film/photo deliverables.',
-    },
-    servicesDelivered: [
-      'Event Cinematography',
-      'Editorial Photography',
-      'Same-Day Edit',
-    ],
-    productionNotes:
-      'Replace with curated event stills and highlight film.',
-  },
-  {
-    id: 'proj-06',
-    slug: 'nocturne-in-ochre-ai-film',
-    title: '[PLACEHOLDER] Nocturne in Ochre',
+    id: 'film-rarest',
+    slug: 'rarest-of-rare',
+    title: 'Rarest of Rare',
     collection: 'original',
-    discipline: 'AI & Experiment',
-    categories: ['AI & Experiment', 'Films'],
+    discipline: 'Films',
+    categories: ['Films'],
     ownershipType: 'Original Production',
     motif: 'ai-film',
-    subtitle: 'Original AI Filmmaking Experiment',
+    subtitle: 'Released Original Film',
     shortDescription:
-      'Independent Aaryavart Ventures short film experiment combining generative AI cinema pipelines, custom LUTs, and spatial sound design.',
-    year: '2026',
-    isPlaceholder: true,
-    palette: ['#0B0A0D', '#FF5500', '#4A2B1D'],
-    aspectLabel: 'ORIGINAL · AI FILM',
+      'Original film production released under the Aaryavart Ventures banner.',
+    year: '2025',
+    isPlaceholder: false,
+    palette: ['#141215', '#FF5500', '#2E1E1B'],
+    aspectLabel: 'ORIGINAL · FILM',
+    coverImage: '/assets/work/film-rarest.jpg',
+    coverFit: 'contain',
     caseStudy: {
-      overview:
-        'An original Aaryavart Ventures R&D production exploring the intersection of generative visual synthesis and classical film grammar.',
-      challenge:
-        'Maintaining frame-to-frame visual continuity, tactile film grain, and emotional pacing across synthetic shots.',
-      creativeDirection:
-        'Monolithic architecture, warm ochre tungsten highlights, and slow, deliberate camera choreography.',
-      execution:
-        'Hybrid pipeline combining generative storyboarding, custom color LUTs, and an original ambient score.',
+      overview: 'Original film release produced under the Aaryavart Ventures banner.',
+      challenge: 'Atmospheric genre storytelling crafted for festival and digital release.',
+      creativeDirection: 'High-contrast lighting and dramatic poster composition.',
+      execution: 'In-house production, post-production, and sound finishing.',
     },
-    servicesDelivered: [
-      'AI Filmmaking',
-      'Generative Storyboarding',
-      'Original Score',
-      'Direction',
-    ],
-    productionNotes:
-      'Original Aaryavart production slot — replace with live film frame sequence or video.',
+    servicesDelivered: ['Film Production', 'Cinematography', 'Post Production'],
+    productionNotes: 'Released film from Aaryavart Ventures.',
   },
   {
-    id: 'proj-07',
-    slug: 'monolith-echoes-short',
-    title: '[PLACEHOLDER] Monolith Echoes',
+    id: 'film-video-creation',
+    slug: 'video-creation',
+    title: 'Video Creation',
     collection: 'original',
     discipline: 'Films',
     categories: ['Films'],
     ownershipType: 'Original Production',
     motif: 'monolith',
-    subtitle: 'Independent Short Film & Soundscape',
+    subtitle: 'Written and directed by Umesh Jadhao · Released',
     shortDescription:
-      'Original Aaryavart Ventures visual poem exploring architecture, shadow, and human scale through minimalist cinematography.',
-    year: '2026',
-    isPlaceholder: true,
-    palette: ['#121318', '#FF6B2B', '#544C46'],
-    aspectLabel: 'ORIGINAL · CINEMA',
+      'Released film written and directed by Umesh Jadhao under the Aaryavart Ventures banner.',
+    year: '2025',
+    isPlaceholder: false,
+    palette: ['#121216', '#FF6A1A', '#26201E'],
+    aspectLabel: 'ORIGINAL · FILM',
     caseStudy: {
-      overview:
-        'An independent short film conceived and produced internally by Aaryavart Films & Creative Production.',
-      challenge:
-        'Conveying narrative tension using only architectural light, shadow, and spatial sound design.',
-      creativeDirection:
-        'High-contrast obsidian shadows balanced against warm sandstone geometry and minimal dialogue.',
-      execution:
-        'Shot with prime cinema lenses and finished with a 35mm-inspired photochemical film emulation.',
+      overview: 'Original banner release written and directed by Umesh Jadhao.',
+      challenge: 'Independent production showcasing in-house direction and finishing.',
+      creativeDirection: 'Editorial visual storytelling with grounded dramatic pacing.',
+      execution: 'Full pre-production, shoot, edit, and sound mix.',
     },
-    servicesDelivered: ['Original Concept', '35mm-Inspired Look', 'Soundscape'],
-    productionNotes:
-      'Original Aaryavart production slot — replace with teaser video and director notes.',
+    servicesDelivered: ['Writing & Direction', 'Production', 'Post Production'],
+    credits: [{ role: 'Written & Directed by', name: 'Umesh Jadhao' }],
+    productionNotes: 'Released film from Aaryavart Ventures.',
   },
   {
-    id: 'proj-08',
-    slug: 'shader-atelier-01',
-    title: '[PLACEHOLDER] Shader Atelier 01',
+    id: 'film-butter-box',
+    slug: 'butter-box',
+    title: 'Butter Box',
     collection: 'original',
-    discipline: 'AI & Experiment',
-    categories: ['AI & Experiment', 'Technology'],
+    discipline: 'Films',
+    categories: ['Films'],
     ownershipType: 'Original Production',
-    motif: 'shader',
-    subtitle: 'Interactive WebGL & Motion Study',
+    motif: 'cinema',
+    subtitle: 'Aaryavart Film Studio · Released',
     shortDescription:
-      'In-house R&D study investigating real-time GLSL fluid displacement, optical refraction, and reactive audio-visual choreography.',
-    year: '2026',
-    isPlaceholder: true,
-    palette: ['#0D0D11', '#FF5500', '#C7BEB4'],
-    aspectLabel: 'ORIGINAL · R&D',
+      'Released film produced by Aaryavart Film Studio.',
+    year: '2025',
+    isPlaceholder: false,
+    palette: ['#151417', '#FF5500', '#292220'],
+    aspectLabel: 'ORIGINAL · FILM',
+    coverImage: '/assets/work/film-triyam.jpg',
+    coverFit: 'contain',
     caseStudy: {
-      overview:
-        'Internal creative technology experiment pushing real-time browser graphics and Web Audio reactivity.',
-      challenge:
-        'Achieving smooth 60fps shader displacement across desktop and mobile GPUs without thermal throttling.',
-      creativeDirection:
-        'Liquid obsidian surfaces, subtle chromatic dispersion, and tactile pointer-driven ripples.',
-      execution:
-        'Custom GLSL fragment shaders integrated with Three.js and Web Audio AnalyserNode telemetry.',
+      overview: 'Released studio film produced under Aaryavart Film Studio.',
+      challenge: 'Concept-to-screen studio narrative production.',
+      creativeDirection: 'Focused character framing and studio post-production.',
+      execution: 'Produced in-house by Aaryavart Film Studio.',
     },
-    servicesDelivered: ['GLSL Shaders', 'Three.js R&D', 'Interactive Audio'],
-    productionNotes:
-      'Internal creative technology lab study — replace with interactive embed or capture.',
+    servicesDelivered: ['Film Production', 'Direction', 'Editing & Sound'],
+    credits: [{ role: 'Studio', name: 'Aaryavart Film Studio' }],
+    productionNotes: 'Film poster/still awaiting upload.',
+  },
+  {
+    id: 'work-model-portfolio',
+    slug: 'model-fashion-portfolio',
+    title: 'Model & Fashion Portfolio',
+    collection: 'client',
+    discipline: 'Films',
+    categories: ['Product Shoots', 'Campaigns'],
+    ownershipType: 'Client Commission',
+    motif: 'event',
+    subtitle: 'Bridal, Traditional, Kundan & Editorial Portraits',
+    shortDescription:
+      'Studio and on-location model portfolio, bridal, and traditional fashion photography.',
+    year: '2025',
+    isPlaceholder: false,
+    palette: ['#1B1615', '#FF6A1A', '#3A2E2A'],
+    aspectLabel: 'PHOTO SHOOT · PORTFOLIO',
+    coverImage: '/assets/work/model-bridal.jpg',
+    galleryImages: [
+      { src: '/assets/work/model-gold.jpg', alt: 'Gold jewellery and bridal model portrait' },
+      { src: '/assets/work/model-kundan.jpg', alt: 'Kundan jewellery fashion portfolio frame' },
+      { src: '/assets/work/model-lehenga.jpg', alt: 'Bridal lehenga editorial portrait' },
+      { src: '/assets/work/model-saree.jpg', alt: 'Traditional saree studio portrait' },
+      { src: '/assets/work/model-traditional.jpg', alt: 'Traditional attire portfolio shoot' },
+    ],
+    caseStudy: {
+      overview: 'Studio-lit bridal, traditional, and fashion portfolio photography.',
+      challenge: 'Highlight fabric texture, jewellery detail, and natural skin tones.',
+      creativeDirection: 'Controlled studio key lighting with warm editorial colour grading.',
+      execution: 'Multi-look studio photography and retouching.',
+    },
+    servicesDelivered: ['Model Portfolio', 'Fashion Portfolio', 'Studio Lighting & Retouching'],
+    productionNotes: 'Genuine photography from Aaryavart Ventures studio.',
+  },
+  {
+    id: 'work-product-shoot',
+    slug: 'product-packaging-shoot',
+    title: 'Product & Packaging Shoot',
+    collection: 'client',
+    discipline: 'Marketing',
+    categories: ['Product Shoots', 'Campaigns', 'Branding'],
+    ownershipType: 'Client Commission',
+    motif: 'commerce',
+    subtitle: 'Skincare, Oils, Packaging & E-Commerce Visuals',
+    shortDescription:
+      'Controlled studio product photography and packaging visuals for brand campaigns and e-commerce.',
+    year: '2025',
+    isPlaceholder: false,
+    palette: ['#121216', '#FF5500', '#2B2524'],
+    aspectLabel: 'PRODUCT SHOOT · CAMPAIGN',
+    coverImage: '/assets/work/product-viowilt.jpg',
+    galleryImages: [
+      { src: '/assets/work/product-oils.jpg', alt: 'Botanical oils product photography' },
+      { src: '/assets/work/product-lipbalm.jpg', alt: 'Cosmetic lip balm packaging shoot' },
+    ],
+    caseStudy: {
+      overview: 'Commercial product and packaging shoots built for digital campaigns.',
+      challenge: 'Deliver crisp reflections, label legibility, and consistent studio sets.',
+      creativeDirection: 'Clean tabletop styling with sculpted specular highlights.',
+      execution: 'In-house tabletop photography and colour finishing.',
+    },
+    servicesDelivered: ['Product Shoot', 'Packaging Shoot', 'Brand Campaign Assets'],
+    productionNotes: 'Genuine product photography from Aaryavart Ventures studio.',
+  },
+  {
+    id: 'work-beauty-campaign',
+    slug: 'beauty-campaign',
+    title: 'Beauty Campaign',
+    collection: 'client',
+    discipline: 'Marketing',
+    categories: ['Campaigns', 'Branding'],
+    ownershipType: 'Client Commission',
+    motif: 'campaign',
+    subtitle: 'Cosmetic & Editorial Beauty Visuals',
+    shortDescription:
+      'Close-up beauty campaign photography crafted for cosmetic brand launches and social ads.',
+    year: '2025',
+    isPlaceholder: false,
+    palette: ['#221818', '#FF5500', '#3F2D2B'],
+    aspectLabel: 'CAMPAIGN · BEAUTY',
+    coverImage: '/assets/work/model-lipstick.jpg',
+    caseStudy: {
+      overview: 'Editorial beauty campaign shoot focused on colour accuracy and expression.',
+      challenge: 'Maintain true-to-life cosmetic pigment under studio strobes.',
+      creativeDirection: 'Soft-diffused beauty lighting with minimal background distraction.',
+      execution: 'Studio photography and colour-calibrated finishing.',
+    },
+    servicesDelivered: ['Beauty Campaign', 'Model Shoot', 'Social Media Ad Visuals'],
+    productionNotes: 'Genuine beauty campaign photography from Aaryavart Ventures.',
+  },
+  {
+    id: 'work-jewellery-shoot',
+    slug: 'jewellery-shoot',
+    title: 'Jewellery Shoot',
+    collection: 'client',
+    discipline: 'Films',
+    categories: ['Product Shoots', 'Campaigns'],
+    ownershipType: 'Client Commission',
+    motif: 'shader',
+    subtitle: 'Fine Jewellery, Necklaces & Earrings',
+    shortDescription:
+      'Macro studio jewellery photography capturing metallic detail, stones, and craftsmanship.',
+    year: '2025',
+    isPlaceholder: false,
+    palette: ['#181619', '#FF7A33', '#2F2825'],
+    aspectLabel: 'PRODUCT · JEWELLERY',
+    coverImage: '/assets/work/product-necklace.jpg',
+    galleryImages: [
+      { src: '/assets/work/product-earrings.jpg', alt: 'Studio macro shoot of earrings' },
+    ],
+    caseStudy: {
+      overview: 'High-detail jewellery photography for catalogue and campaign use.',
+      challenge: 'Control glare on polished metals and gemstones.',
+      creativeDirection: 'Precision macro framing with diffused reflections.',
+      execution: 'In-house macro tabletop photography and retouching.',
+    },
+    servicesDelivered: ['Jewellery Shoot', 'Product Photography', 'Retouching'],
+    productionNotes: 'Genuine jewellery photography from Aaryavart Ventures.',
+  },
+  {
+    id: 'work-chroma-studio',
+    slug: 'chroma-green-screen-studio',
+    title: 'Chroma & Green Screen Studio',
+    collection: 'client',
+    discipline: 'Technology',
+    categories: ['Films', 'Technology'],
+    ownershipType: 'Client Commission',
+    motif: 'monolith',
+    subtitle: 'In-House Lit Chroma Floor & Virtual Sets',
+    shortDescription:
+      'Pre-lit green-screen floor in Pimple Saudagar, Pune for commercials, interviews, and VFX.',
+    year: '2025',
+    isPlaceholder: false,
+    palette: ['#121417', '#FF5500', '#232824'],
+    aspectLabel: 'STUDIO · CHROMA',
+    coverImage: '/assets/studio/studio-croma.jpg',
+    caseStudy: {
+      overview: 'In-house lit croma floor supporting interviews, commercials, and virtual sets.',
+      challenge: 'Provide even green-screen illumination for clean keying and fast turnaround.',
+      creativeDirection: 'Controlled studio lighting with multi-camera framing.',
+      execution: 'Shot and keyed in-house at Aaryavart Ventures, Pune.',
+    },
+    servicesDelivered: ['Croma Floor', 'Lighting & Camera', 'VFX & Compositing'],
+    productionNotes: 'Genuine studio photograph from Aaryavart Ventures, Pune.',
+  },
+  {
+    id: 'work-pos-podcast',
+    slug: 'pos-piece-of-stories',
+    title: 'POS – Piece of Stories',
+    collection: 'original',
+    discipline: 'Films',
+    categories: ['Films'],
+    ownershipType: 'Original Production',
+    motif: 'podcast',
+    subtitle: 'In-House Studio Podcast & Founder Series',
+    shortDescription:
+      'Our own podcast, recorded in our studio. For startup entrepreneurs to promote their business and share their struggles and USP.',
+    year: '2025',
+    isPlaceholder: false,
+    palette: ['#141418', '#FF5500', '#2E231D'],
+    aspectLabel: 'ORIGINAL · PODCAST',
+    coverImage: '/assets/podcast/podcast-session.jpg',
+    galleryImages: [
+      { src: '/assets/studio/studio-podcast.jpg', alt: 'Multi-camera podcast floor at Aaryavart Ventures' },
+    ],
+    caseStudy: {
+      overview: 'Original studio podcast recorded in-house at Aaryavart Ventures, Pune.',
+      challenge: 'Create a repeatable multi-camera dialogue setup for founders and business owners.',
+      creativeDirection: 'Warm conversational lighting with crisp multi-angle framing.',
+      execution: 'Recorded, edited, and clipped in-house.',
+    },
+    servicesDelivered: ['Podcast Setup – POS', 'Multi-Camera Recording', 'Episode Post-Production'],
+    productionNotes: 'Genuine podcast session photography from Aaryavart Ventures studio.',
   },
 ];
