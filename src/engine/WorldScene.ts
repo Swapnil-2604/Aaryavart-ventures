@@ -1,8 +1,111 @@
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import gsap from 'gsap';
 import { CAMERA_PRESETS } from '../config/motion';
 import type { RouteId } from '../config/tokens';
 import type { PointerState } from '../hooks/usePointer';
+import {
+  createDarkMarbleMaps,
+  createLightShaftTexture,
+  createTravertineMaps,
+  type PbrTextureSet,
+} from './proceduralTextures';
+
+export type QualityTier = 'high' | 'balanced' | 'performance';
+
+interface QualityProfile {
+  tier: QualityTier;
+  maxDpr: number;
+  antialias: boolean;
+  shadowSize: number;
+  archCurveSegments: number;
+  useTransmission: boolean;
+  floorClearcoat: number;
+  anisotropy: number;
+}
+
+const QUALITY_PROFILES: Record<QualityTier, QualityProfile> = {
+  high: {
+    tier: 'high',
+    maxDpr: 1.75,
+    antialias: true,
+    shadowSize: 2048,
+    archCurveSegments: 48,
+    useTransmission: true,
+    floorClearcoat: 0.32,
+    anisotropy: 4,
+  },
+  balanced: {
+    tier: 'balanced',
+    maxDpr: 1.5,
+    antialias: true,
+    shadowSize: 1024,
+    archCurveSegments: 40,
+    useTransmission: false,
+    floorClearcoat: 0.0,
+    anisotropy: 2,
+  },
+  performance: {
+    tier: 'performance',
+    maxDpr: 1.25,
+    antialias: false,
+    shadowSize: 1024,
+    archCurveSegments: 28,
+    useTransmission: false,
+    floorClearcoat: 0.0,
+    anisotropy: 1,
+  },
+};
+
+function detectQualityTier(): QualityTier {
+  const isCoarse = window.matchMedia?.('(pointer: coarse)').matches ?? false;
+  const isNarrow = window.innerWidth < 768;
+  const cores = navigator.hardwareConcurrency || 4;
+  const mem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
+
+  if (isCoarse || isNarrow || (typeof mem === 'number' && mem <= 4) || cores <= 4) {
+    return 'performance';
+  }
+
+  // Probe WebGL renderer string to distinguish integrated vs dedicated GPUs
+  let gpu = '';
+  try {
+    const probeCanvas = document.createElement('canvas');
+    const gl = probeCanvas.getContext('webgl2') || probeCanvas.getContext('webgl');
+    if (gl) {
+      const ext = gl.getExtension('WEBGL_debug_renderer_info');
+      if (ext) {
+        gpu = String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || '').toLowerCase();
+      }
+    }
+  } catch {
+    // Ignore probe errors and fall back to balanced
+  }
+
+  if (
+    gpu.includes('swiftshader') ||
+    gpu.includes('llvmpipe') ||
+    gpu.includes('microsoft basic render')
+  ) {
+    return 'performance';
+  }
+
+  const isDedicatedDesktop =
+    gpu.includes('nvidia') ||
+    gpu.includes('geforce') ||
+    gpu.includes('rtx') ||
+    gpu.includes('gtx') ||
+    gpu.includes('radeon rx') ||
+    gpu.includes('radeon pro') ||
+    gpu.includes('apple m');
+
+  if (isDedicatedDesktop && cores >= 6) {
+    return 'high';
+  }
+
+  return 'balanced';
+}
 
 const SKY_VERTEX_SHADER = `
   varying vec3 vWorldPosition;
@@ -26,121 +129,6 @@ const SKY_FRAGMENT_SHADER = `
   }
 `;
 
-const WATER_VERTEX_SHADER = `
-  varying vec2 vUv;
-  varying vec3 vWorldPos;
-  void main() {
-    vUv = uv;
-    vec4 worldPosition = modelMatrix * vec4(position, 1.0);
-    vWorldPos = worldPosition.xyz;
-    gl_Position = projectionMatrix * viewMatrix * worldPosition;
-  }
-`;
-
-const WATER_FRAGMENT_SHADER = `
-  uniform float uTime;
-  uniform vec3 uBaseColor;
-  uniform vec3 uSkyColor;
-  uniform vec3 uAccentColor;
-  uniform float uGalleryMix;
-  uniform vec2 uPointer;
-  varying vec2 vUv;
-  varying vec3 vWorldPos;
-
-  float wave(vec2 p, float t) {
-    float w = sin(p.x * 1.9 + t * 0.95) * cos(p.y * 1.5 - t * 0.75);
-    w += 0.45 * sin(p.x * 3.8 - t * 1.3 + p.y * 2.1);
-    w += 0.2 * cos(p.x * 6.8 + p.y * 5.2 + t * 1.7);
-    return w;
-  }
-
-  void main() {
-    vec2 p = vWorldPos.xz * 0.52;
-    float eps = 0.07;
-    float h0 = wave(p, uTime);
-    float hx = wave(p + vec2(eps, 0.0), uTime);
-    float hz = wave(p + vec2(0.0, eps), uTime);
-    vec3 normal = normalize(vec3(h0 - hx, 0.56, h0 - hz));
-
-    vec3 viewDir = normalize(cameraPosition - vWorldPos);
-    float fresnel = pow(1.0 - max(dot(viewDir, normal), 0.0), 3.6);
-
-    // Subtle contact ambient occlusion near stairs and plinths
-    float stairAO = smoothstep(0.4, 2.8, length(vWorldPos.xz - vec2(-0.2, -1.6)));
-    float plinthAO = smoothstep(0.6, 3.2, length(vWorldPos.xz - vec2(3.1, -2.5)));
-    float ao = mix(0.58, 1.0, min(stairAO, plinthAO));
-
-    // Subtle pointer ripple highlight
-    float distToPointer = length(vWorldPos.xz - vec2(uPointer.x * 3.2, -uPointer.y * 2.2));
-    float ripple = exp(-distToPointer * 0.55) * 0.14;
-
-    vec3 col = mix(uBaseColor, uSkyColor, clamp(fresnel * 0.55 + 0.08, 0.0, 1.0)) * ao;
-
-    // Controlled terracotta/orange reflection near focal sculpture
-    float orbGlow = exp(-length(vWorldPos.xz - vec2(3.35, -2.3)) * 0.52);
-    col += uAccentColor * (orbGlow * 0.18 + ripple * 0.28);
-
-    // Smoothly transition floor to matte alabaster in Projects gallery
-    col = mix(col, vec3(0.93, 0.91, 0.89), uGalleryMix * 0.92);
-
-    float dist = length(vWorldPos.xz);
-    float alpha = smoothstep(34.0, 10.0, dist);
-    gl_FragColor = vec4(col, alpha * 0.96);
-  }
-`;
-
-const ORB_VERTEX_SHADER = `
-  varying vec3 vNormal;
-  varying vec3 vViewDir;
-  uniform float uTime;
-  void main() {
-    vec3 pos = position + normal * (sin(position.y * 3.5 + uTime * 1.1) * 0.008);
-    vec4 mvPos = modelViewMatrix * vec4(pos, 1.0);
-    vNormal = normalize(normalMatrix * normal);
-    vViewDir = normalize(-mvPos.xyz);
-    gl_Position = projectionMatrix * mvPos;
-  }
-`;
-
-const ORB_FRAGMENT_SHADER = `
-  varying vec3 vNormal;
-  varying vec3 vViewDir;
-  uniform float uTime;
-  uniform vec3 uAccent;
-  void main() {
-    float fresnel = pow(1.0 - max(dot(vNormal, vViewDir), 0.0), 2.2);
-    vec3 terracotta = vec3(0.42, 0.22, 0.16);
-    vec3 warmStone = vec3(0.76, 0.64, 0.56);
-    vec3 base = mix(terracotta, warmStone, 0.45 + 0.35 * sin(vNormal.y * 2.4 + uTime * 0.6));
-    vec3 col = mix(base, uAccent, fresnel * 0.78);
-    col += uAccent * fresnel * 0.22;
-    gl_FragColor = vec4(col, 1.0);
-  }
-`;
-
-function createMineralTexture(): THREE.CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = 256;
-  canvas.height = 256;
-  const ctx = canvas.getContext('2d');
-  if (ctx) {
-    ctx.fillStyle = '#808080';
-    ctx.fillRect(0, 0, 256, 256);
-    for (let i = 0; i < 4500; i++) {
-      const x = Math.random() * 256;
-      const y = Math.random() * 256;
-      const v = 105 + Math.floor(Math.random() * 50);
-      ctx.fillStyle = `rgb(${v},${v},${v})`;
-      ctx.fillRect(x, y, 2, 2);
-    }
-  }
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(3, 3);
-  return tex;
-}
-
 export class WorldScene {
   private container: HTMLElement;
   private renderer: THREE.WebGLRenderer;
@@ -152,6 +140,7 @@ export class WorldScene {
   private pointerRef: React.RefObject<PointerState>;
   private reducedMotion = false;
   private disposed = false;
+  private quality: QualityProfile;
 
   private routeBasePos = new THREE.Vector3(...CAMERA_PRESETS.index.position);
   private routeBaseTarget = new THREE.Vector3(...CAMERA_PRESETS.index.target);
@@ -164,19 +153,27 @@ export class WorldScene {
   private targetDragOffset = new THREE.Vector2(0, 0);
 
   private skyMat!: THREE.ShaderMaterial;
-  private waterMat!: THREE.ShaderMaterial;
-  private orbMat!: THREE.ShaderMaterial;
+  private floorMat!: THREE.MeshStandardMaterial | THREE.MeshPhysicalMaterial;
   private orbMesh!: THREE.Mesh;
+  private orbCoreMesh!: THREE.Mesh;
+  private orbCoreMat!: THREE.MeshStandardMaterial;
   private apertureGroup!: THREE.Group;
-  private motes!: THREE.Points;
   private divisionRings: THREE.Mesh[] = [];
 
   private bgColor = new THREE.Color('#141215');
-  private fogColor = new THREE.Color('#1C1719');
+  private fogColor = new THREE.Color('#1A1617');
+  private floorDarkColor = new THREE.Color('#1C181B');
+  private floorLightColor = new THREE.Color('#EAE5DE');
   private galleryMix = { value: 0 };
+  private lastGalleryMix = -1;
 
-  private mineralTex: THREE.CanvasTexture;
+  private envRenderTarget: THREE.WebGLRenderTarget | null = null;
+  private travertineMaps: PbrTextureSet;
+  private marbleMaps: PbrTextureSet;
+  private lightShaftTex: THREE.CanvasTexture;
   private routeTween: gsap.core.Tween | null = null;
+  private geometriesToDispose: THREE.BufferGeometry[] = [];
+  private materialsToDispose: THREE.Material[] = [];
 
   constructor(
     container: HTMLElement,
@@ -188,18 +185,23 @@ export class WorldScene {
     this.pointerRef = pointerRef;
     this.reducedMotion = reducedMotion;
 
-    const isMobile = window.innerWidth < 768;
+    const tier = detectQualityTier();
+    this.quality = QUALITY_PROFILES[tier];
+
     this.renderer = new THREE.WebGLRenderer({
-      antialias: !isMobile,
+      antialias: this.quality.antialias,
       powerPreference: 'high-performance',
       alpha: false,
     });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.25 : 1.75));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, this.quality.maxDpr));
     this.renderer.setSize(container.clientWidth, Math.max(1, container.clientHeight));
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    // Architectural geometry & key light are static: bake shadow map once instead of every frame
+    this.renderer.shadowMap.autoUpdate = false;
+    this.renderer.shadowMap.needsUpdate = true;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 0.96;
+    this.renderer.toneMappingExposure = 1.04;
 
     this.renderer.domElement.addEventListener('webglcontextlost', this.handleContextLost);
     this.renderer.domElement.addEventListener('webglcontextrestored', this.handleContextRestored);
@@ -208,7 +210,16 @@ export class WorldScene {
 
     this.scene = new THREE.Scene();
     this.scene.background = this.bgColor.clone();
-    this.scene.fog = new THREE.FogExp2('#1C1719', 0.036);
+    this.scene.fog = new THREE.FogExp2('#1A1617', 0.028);
+
+    // Subtle physically based interior IBL for realistic stone, bronze, glass & marble reflections
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    const roomEnv = new RoomEnvironment();
+    this.envRenderTarget = pmrem.fromScene(roomEnv, 0.04);
+    this.scene.environment = this.envRenderTarget.texture;
+    this.scene.environmentIntensity = 0.48;
+    roomEnv.dispose();
+    pmrem.dispose();
 
     this.aspect = container.clientWidth / Math.max(1, container.clientHeight);
     const initialPreset = this.getResponsivePreset('index', this.aspect);
@@ -225,82 +236,149 @@ export class WorldScene {
     this.camera.position.copy(this.routeBasePos);
     this.camera.lookAt(this.routeBaseTarget);
 
-    this.mineralTex = createMineralTexture();
+    const maxAniso = Math.min(this.quality.anisotropy, this.renderer.capabilities.getMaxAnisotropy());
+    this.travertineMaps = createTravertineMaps(2.4, 2.4);
+    this.marbleMaps = createDarkMarbleMaps(8, 8);
+    this.travertineMaps.map.anisotropy = maxAniso;
+    this.marbleMaps.map.anisotropy = maxAniso;
+    this.lightShaftTex = createLightShaftTexture();
 
     this.buildSkyDome();
     this.buildLights();
     this.buildArchitecture();
-    this.buildWater();
+    this.buildFloor();
     this.buildDivisionsWing();
     this.buildContactLounge();
-    this.buildMotes();
 
     window.addEventListener('resize', this.handleResize);
+    document.addEventListener('visibilitychange', this.handleVisibilityChange);
 
-    // Render first frame synchronously so canvas is ready behind loader
+    // Render first frame synchronously (and bake static shadows) so canvas is ready behind loader
     this.renderer.render(this.scene, this.camera);
+    this.publishPerfDiagnostics();
     onReady?.();
 
     this.animate();
   }
 
+  private trackGeo<T extends THREE.BufferGeometry>(geo: T): T {
+    this.geometriesToDispose.push(geo);
+    return geo;
+  }
+
+  private trackMat<T extends THREE.Material>(mat: T): T {
+    this.materialsToDispose.push(mat);
+    return mat;
+  }
+
+  private publishPerfDiagnostics(): void {
+    const win = window as Window & {
+      __AARYAVART_WORLD_TIER__?: QualityTier;
+      __AARYAVART_WORLD_INFO__?: {
+        calls: number;
+        triangles: number;
+        geometries: number;
+        textures: number;
+      };
+    };
+    win.__AARYAVART_WORLD_TIER__ = this.quality.tier;
+    win.__AARYAVART_WORLD_INFO__ = {
+      calls: this.renderer.info.render.calls,
+      triangles: this.renderer.info.render.triangles,
+      geometries: this.renderer.info.memory.geometries,
+      textures: this.renderer.info.memory.textures,
+    };
+  }
+
+  private handleVisibilityChange = (): void => {
+    if (this.disposed) return;
+    if (document.hidden) {
+      cancelAnimationFrame(this.rafId);
+      this.rafId = 0;
+    } else {
+      this.clock.getDelta();
+      if (!this.rafId) {
+        this.animate();
+      }
+    }
+  };
+
   private handleContextLost = (e: Event): void => {
     e.preventDefault();
     cancelAnimationFrame(this.rafId);
+    this.rafId = 0;
   };
 
   private handleContextRestored = (): void => {
     if (!this.disposed) {
+      this.renderer.shadowMap.needsUpdate = true;
+      this.clock.getDelta();
       this.animate();
     }
   };
 
   private buildSkyDome(): void {
-    this.skyMat = new THREE.ShaderMaterial({
-      vertexShader: SKY_VERTEX_SHADER,
-      fragmentShader: SKY_FRAGMENT_SHADER,
-      side: THREE.BackSide,
-      depthWrite: false,
-      uniforms: {
-        uTopColor: { value: new THREE.Color('#0E0D10') },
-        uHorizonColor: { value: new THREE.Color('#423029') },
-        uBottomColor: { value: new THREE.Color('#141215') },
-      },
-    });
-    const sky = new THREE.Mesh(new THREE.SphereGeometry(55, 24, 16), this.skyMat);
+    this.skyMat = this.trackMat(
+      new THREE.ShaderMaterial({
+        vertexShader: SKY_VERTEX_SHADER,
+        fragmentShader: SKY_FRAGMENT_SHADER,
+        side: THREE.BackSide,
+        depthWrite: false,
+        uniforms: {
+          uTopColor: { value: new THREE.Color('#121014') },
+          uHorizonColor: { value: new THREE.Color('#4B372D') },
+          uBottomColor: { value: new THREE.Color('#141215') },
+        },
+      })
+    );
+    const sky = new THREE.Mesh(this.trackGeo(new THREE.SphereGeometry(55, 20, 14)), this.skyMat);
     this.scene.add(sky);
   }
 
   private buildLights(): void {
-    const hemi = new THREE.HemisphereLight('#EADAD0', '#1A1618', 0.95);
+    // Soft sky-to-stone indirect bounce
+    const hemi = new THREE.HemisphereLight('#F3E4D5', '#1F1A19', 0.72);
     this.scene.add(hemi);
 
-    // Cinematic tungsten directional key light
-    const sun = new THREE.DirectionalLight('#FFE4CC', 1.85);
-    sun.position.set(6.5, 10.5, 6.5);
+    // Golden-hour architectural key sunlight (shadow map baked statically)
+    const sun = new THREE.DirectionalLight('#FFE2C4', 2.45);
+    sun.position.set(7.2, 11.2, 6.0);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(1024, 1024);
-    sun.shadow.camera.near = 1;
-    sun.shadow.camera.far = 32;
-    const d = 13;
+    const shadowSize = this.quality.shadowSize;
+    sun.shadow.mapSize.set(shadowSize, shadowSize);
+    sun.shadow.camera.near = 1.5;
+    sun.shadow.camera.far = 30;
+    const d = 10.5;
     sun.shadow.camera.left = -d;
     sun.shadow.camera.right = d;
     sun.shadow.camera.top = d;
     sun.shadow.camera.bottom = -d;
-    sun.shadow.bias = -0.0005;
+    sun.shadow.bias = -0.0003;
+    sun.shadow.normalBias = 0.025;
     this.scene.add(sun);
 
-    // Controlled terracotta rim light off-center
-    const orangeRim = new THREE.PointLight('#FF5500', 1.8, 11, 1.8);
-    orangeRim.position.set(3.35, 2.3, -2.0);
-    this.scene.add(orangeRim);
+    // Subtle cool-neutral interior fill so shadow sides retain architectural detail
+    const fill = new THREE.DirectionalLight('#9AA4B4', 0.36);
+    fill.position.set(-6.5, 5.0, 7.5);
+    this.scene.add(fill);
+
+    // Warm sunlit gallery bounce beyond the central arch
+    const galleryBounce = new THREE.PointLight('#FFD7B0', 1.35, 16, 1.6);
+    galleryBounce.position.set(0.4, 3.8, -6.6);
+    this.scene.add(galleryBounce);
+
+    // Restrained warm terracotta/amber glow localized around the glass orb installation
+    const orbAccent = new THREE.PointLight('#FF5500', 1.4, 7.2, 1.9);
+    orbAccent.position.set(3.35, 2.05, -2.05);
+    this.scene.add(orbAccent);
   }
 
   private createArchWall(
     width: number,
     height: number,
     archWidth: number,
-    archHeight: number
+    archHeight: number,
+    depth = 0.56
   ): THREE.ExtrudeGeometry {
     const shape = new THREE.Shape();
     shape.moveTo(-width / 2, 0);
@@ -319,157 +397,419 @@ export class WorldScene {
     hole.closePath();
     shape.holes.push(hole);
 
-    return new THREE.ExtrudeGeometry(shape, {
-      depth: 0.48,
-      bevelEnabled: true,
-      bevelThickness: 0.04,
-      bevelSize: 0.04,
-      bevelSegments: 3,
-    });
+    return this.trackGeo(
+      new THREE.ExtrudeGeometry(shape, {
+        depth,
+        bevelEnabled: true,
+        bevelThickness: 0.035,
+        bevelSize: 0.035,
+        bevelSegments: 3,
+        curveSegments: this.quality.archCurveSegments,
+      })
+    );
+  }
+
+  private createArchRevealFrame(
+    archWidth: number,
+    archHeight: number,
+    frameThickness = 0.14,
+    depth = 0.62
+  ): THREE.ExtrudeGeometry {
+    const outerW = archWidth + frameThickness * 2;
+    const outerR = outerW / 2;
+    const innerR = archWidth / 2;
+    const straightH = archHeight - innerR;
+
+    const shape = new THREE.Shape();
+    shape.moveTo(-outerR, 0);
+    shape.lineTo(-outerR, straightH);
+    shape.absarc(0, straightH, outerR, Math.PI, 0, true);
+    shape.lineTo(outerR, 0);
+    shape.lineTo(innerR, 0);
+    shape.lineTo(innerR, straightH);
+    shape.absarc(0, straightH, innerR, 0, Math.PI, false);
+    shape.lineTo(-innerR, 0);
+    shape.closePath();
+
+    return this.trackGeo(
+      new THREE.ExtrudeGeometry(shape, {
+        depth,
+        bevelEnabled: true,
+        bevelThickness: 0.02,
+        bevelSize: 0.02,
+        bevelSegments: 2,
+        curveSegments: this.quality.archCurveSegments,
+      })
+    );
   }
 
   private buildArchitecture(): void {
-    const sandstoneMat = new THREE.MeshStandardMaterial({
-      color: '#C7B8AC',
-      roughness: 0.88,
-      metalness: 0.03,
-      bumpMap: this.mineralTex,
-      bumpScale: 0.015,
-      roughnessMap: this.mineralTex,
-    });
+    const travertineMat = this.trackMat(
+      new THREE.MeshStandardMaterial({
+        color: '#D2C2B3',
+        map: this.travertineMaps.map,
+        normalMap: this.travertineMaps.normalMap,
+        normalScale: new THREE.Vector2(0.55, 0.55),
+        roughnessMap: this.travertineMaps.roughnessMap,
+        roughness: 0.86,
+        metalness: 0.02,
+        envMapIntensity: 0.65,
+      })
+    );
 
-    const obsidianMat = new THREE.MeshStandardMaterial({
-      color: '#1C1A1D',
-      roughness: 0.72,
-      metalness: 0.18,
-      bumpMap: this.mineralTex,
-      bumpScale: 0.01,
-    });
+    const warmPlasterMat = this.trackMat(
+      new THREE.MeshStandardMaterial({
+        color: '#B8A698',
+        map: this.travertineMaps.map,
+        normalMap: this.travertineMaps.normalMap,
+        normalScale: new THREE.Vector2(0.35, 0.35),
+        roughness: 0.9,
+        metalness: 0.02,
+        envMapIntensity: 0.55,
+      })
+    );
 
-    const bronzeMat = new THREE.MeshStandardMaterial({
-      color: '#B85A32',
-      roughness: 0.34,
-      metalness: 0.78,
-    });
+    const darkMarbleMat = this.trackMat(
+      new THREE.MeshStandardMaterial({
+        color: '#1E1A1D',
+        map: this.marbleMaps.map,
+        normalMap: this.marbleMaps.normalMap,
+        normalScale: new THREE.Vector2(0.4, 0.4),
+        roughnessMap: this.marbleMaps.roughnessMap,
+        roughness: 0.42,
+        metalness: 0.12,
+        envMapIntensity: 0.85,
+      })
+    );
 
-    // Main back architectural wall with portal & beveled cornice
-    const backWall = new THREE.Mesh(this.createArchWall(11.5, 6.8, 2.1, 4.5), sandstoneMat);
-    backWall.position.set(0.4, 0, -4.5);
+    const bronzeMat = this.trackMat(
+      new THREE.MeshStandardMaterial({
+        color: '#B8724B',
+        roughness: 0.26,
+        metalness: 0.9,
+        envMapIntensity: 1.15,
+      })
+    );
+
+    const gunmetalMat = this.trackMat(
+      new THREE.MeshStandardMaterial({
+        color: '#252226',
+        roughness: 0.34,
+        metalness: 0.85,
+        envMapIntensity: 0.95,
+      })
+    );
+
+    // Main back architectural wall with high-resolution bevelled portal
+    const backWall = new THREE.Mesh(this.createArchWall(12.2, 7.0, 2.25, 4.65, 0.58), travertineMat);
+    backWall.position.set(0.4, 0, -4.65);
     backWall.castShadow = true;
     backWall.receiveShadow = true;
     this.scene.add(backWall);
 
-    const cornice = new THREE.Mesh(new THREE.BoxGeometry(11.8, 0.24, 0.68), obsidianMat);
-    cornice.position.set(0.4, 6.82, -4.26);
+    // Recessed architectural architrave around the central portal
+    const portalReveal = new THREE.Mesh(
+      this.createArchRevealFrame(2.25, 4.65, 0.13, 0.68),
+      warmPlasterMat
+    );
+    portalReveal.position.set(0.4, 0, -4.7);
+    portalReveal.castShadow = true;
+    portalReveal.receiveShadow = true;
+    this.scene.add(portalReveal);
+
+    // Sunlit inner gallery courtyard beyond the central arch (replaces black void)
+    const distantWall = new THREE.Mesh(
+      this.trackGeo(new RoundedBoxGeometry(10.5, 6.8, 0.45, 2, 0.04)),
+      warmPlasterMat
+    );
+    distantWall.position.set(0.4, 3.4, -8.6);
+    distantWall.receiveShadow = true;
+    this.scene.add(distantWall);
+
+    // Shared pilaster geometry in the inner gallery for depth
+    const pilasterGeo = this.trackGeo(new RoundedBoxGeometry(0.48, 6.6, 0.48, 2, 0.03));
+    [-1.4, 2.2].forEach((px) => {
+      const pilaster = new THREE.Mesh(pilasterGeo, travertineMat);
+      pilaster.position.set(px, 3.3, -7.8);
+      pilaster.castShadow = true;
+      pilaster.receiveShadow = true;
+      this.scene.add(pilaster);
+    });
+
+    // Stepped bevelled cornice & shadow-gap trim
+    const cornice = new THREE.Mesh(
+      this.trackGeo(new RoundedBoxGeometry(12.5, 0.26, 0.78, 2, 0.03)),
+      darkMarbleMat
+    );
+    cornice.position.set(0.4, 7.06, -4.36);
     cornice.castShadow = true;
+    cornice.receiveShadow = true;
     this.scene.add(cornice);
 
-    // Left angled colonnade arches
-    const arch1 = new THREE.Mesh(this.createArchWall(3.8, 6.4, 1.65, 4.1), sandstoneMat);
-    arch1.position.set(-4.8, 0, -1.3);
+    const upperTrim = new THREE.Mesh(
+      this.trackGeo(new RoundedBoxGeometry(12.4, 0.08, 0.68, 2, 0.02)),
+      bronzeMat
+    );
+    upperTrim.position.set(0.4, 6.88, -4.34);
+    this.scene.add(upperTrim);
+
+    // Left angled colonnade arches with smooth curvature + reveal frames
+    const arch1 = new THREE.Mesh(this.createArchWall(3.85, 6.6, 1.72, 4.2, 0.52), travertineMat);
+    arch1.position.set(-4.85, 0, -1.25);
     arch1.rotation.y = Math.PI * 0.36;
     arch1.castShadow = true;
     arch1.receiveShadow = true;
     this.scene.add(arch1);
 
-    const arch2 = new THREE.Mesh(this.createArchWall(3.8, 6.4, 1.65, 3.8), sandstoneMat);
+    const arch1Reveal = new THREE.Mesh(
+      this.createArchRevealFrame(1.72, 4.2, 0.11, 0.58),
+      warmPlasterMat
+    );
+    arch1Reveal.position.set(-4.85, 0, -1.25);
+    arch1Reveal.rotation.y = Math.PI * 0.36;
+    arch1Reveal.castShadow = true;
+    arch1Reveal.receiveShadow = true;
+    this.scene.add(arch1Reveal);
+
+    const arch2 = new THREE.Mesh(this.createArchWall(3.85, 6.6, 1.72, 3.9, 0.52), travertineMat);
     arch2.position.set(-3.45, 0, -3.95);
     arch2.rotation.y = Math.PI * 0.36;
     arch2.castShadow = true;
     arch2.receiveShadow = true;
     this.scene.add(arch2);
 
-    // Stepped amphitheater stairs descending into courtyard
+    // Soft golden-hour volumetric light shafts streaming through the arches
+    const shaftMat = this.trackMat(
+      new THREE.MeshBasicMaterial({
+        map: this.lightShaftTex,
+        transparent: true,
+        opacity: 0.22,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      })
+    );
+    const shaft1 = new THREE.Mesh(this.trackGeo(new THREE.PlaneGeometry(2.6, 5.6)), shaftMat);
+    shaft1.position.set(-3.2, 2.95, -1.3);
+    shaft1.rotation.set(0.22, Math.PI * 0.36, -0.34);
+    this.scene.add(shaft1);
+
+    const shaft2 = new THREE.Mesh(this.trackGeo(new THREE.PlaneGeometry(2.4, 5.0)), shaftMat);
+    shaft2.position.set(0.4, 3.15, -3.9);
+    shaft2.rotation.set(0.26, 0.18, -0.25);
+    this.scene.add(shaft2);
+
+    // Bevelled amphitheater staircase: shared unit riser geometry + bevelled treads
+    const sharedRiserGeo = this.trackGeo(new THREE.BoxGeometry(1, 0.16, 0.46));
     for (let i = 0; i < 6; i++) {
-      const step = new THREE.Mesh(new THREE.BoxGeometry(3.4 - i * 0.12, 0.22, 0.56), sandstoneMat);
-      step.position.set(-0.2, 0.1 + i * 0.2, -1.2 - i * 0.46);
-      step.castShadow = true;
-      step.receiveShadow = true;
-      this.scene.add(step);
+      const stepWidth = 3.5 - i * 0.14;
+      const yBase = i * 0.21;
+      const zPos = -1.15 - i * 0.48;
+
+      const riser = new THREE.Mesh(sharedRiserGeo, darkMarbleMat);
+      riser.scale.set(stepWidth - 0.08, 1, 1);
+      riser.position.set(-0.18, yBase + 0.08, zPos - 0.04);
+      riser.castShadow = true;
+      riser.receiveShadow = true;
+      this.scene.add(riser);
+
+      const tread = new THREE.Mesh(
+        this.trackGeo(new RoundedBoxGeometry(stepWidth, 0.075, 0.56, 2, 0.02)),
+        travertineMat
+      );
+      tread.position.set(-0.18, yBase + 0.185, zPos);
+      tread.castShadow = true;
+      tread.receiveShadow = true;
+      this.scene.add(tread);
     }
 
-    // Off-center right plinth & Aaryavart Kinetic Aperture Monolith (keeps hero text clear)
-    const ledge = new THREE.Mesh(new THREE.BoxGeometry(5.2, 1.15, 2.3), sandstoneMat);
-    ledge.position.set(3.2, 0.57, -2.7);
-    ledge.castShadow = true;
-    ledge.receiveShadow = true;
-    this.scene.add(ledge);
+    // Two-tier bevelled architectural plinth on right with dark marble cap & shadow gap
+    const plinthBase = new THREE.Mesh(
+      this.trackGeo(new RoundedBoxGeometry(4.95, 0.12, 2.1, 2, 0.02)),
+      darkMarbleMat
+    );
+    plinthBase.position.set(3.25, 0.06, -2.7);
+    plinthBase.castShadow = true;
+    plinthBase.receiveShadow = true;
+    this.scene.add(plinthBase);
 
-    this.orbMat = new THREE.ShaderMaterial({
-      vertexShader: ORB_VERTEX_SHADER,
-      fragmentShader: ORB_FRAGMENT_SHADER,
-      uniforms: {
-        uTime: { value: 0 },
-        uAccent: { value: new THREE.Color('#FF5500') },
-      },
-    });
-    this.orbMesh = new THREE.Mesh(new THREE.SphereGeometry(0.56, 48, 48), this.orbMat);
-    this.orbMesh.position.set(3.35, 1.78, -2.35);
+    const plinthBody = new THREE.Mesh(
+      this.trackGeo(new RoundedBoxGeometry(5.2, 0.94, 2.3, 3, 0.04)),
+      travertineMat
+    );
+    plinthBody.position.set(3.25, 0.58, -2.7);
+    plinthBody.castShadow = true;
+    plinthBody.receiveShadow = true;
+    this.scene.add(plinthBody);
+
+    const plinthCap = new THREE.Mesh(
+      this.trackGeo(new RoundedBoxGeometry(5.32, 0.09, 2.42, 2, 0.025)),
+      darkMarbleMat
+    );
+    plinthCap.position.set(3.25, 1.09, -2.7);
+    plinthCap.castShadow = true;
+    plinthCap.receiveShadow = true;
+    this.scene.add(plinthCap);
+
+    // Sculptural bronze pedestal collar seated beneath the glass orb
+    const pedestalCollar = new THREE.Mesh(
+      this.trackGeo(new THREE.CylinderGeometry(0.42, 0.52, 0.07, 40)),
+      bronzeMat
+    );
+    pedestalCollar.position.set(3.35, 1.17, -2.35);
+    pedestalCollar.castShadow = true;
+    pedestalCollar.receiveShadow = true;
+    this.scene.add(pedestalCollar);
+
+    // Central Orb Installation: High tier uses full transmission; Balanced/Perf uses single-pass physical glass
+    const outerGlassMat = this.trackMat(
+      new THREE.MeshPhysicalMaterial(
+        this.quality.useTransmission
+          ? {
+              color: '#FFF3EA',
+              roughness: 0.08,
+              metalness: 0.0,
+              transmission: 0.78,
+              ior: 1.52,
+              thickness: 1.15,
+              attenuationColor: new THREE.Color('#FF5A1A'),
+              attenuationDistance: 1.35,
+              clearcoat: 1.0,
+              clearcoatRoughness: 0.05,
+              envMapIntensity: 1.35,
+            }
+          : {
+              color: '#FFCEB5',
+              roughness: 0.09,
+              metalness: 0.04,
+              transparent: true,
+              opacity: 0.44,
+              ior: 1.52,
+              reflectivity: 1.0,
+              clearcoat: 1.0,
+              clearcoatRoughness: 0.05,
+              envMapIntensity: 1.45,
+            }
+      )
+    );
+
+    const orbSegs = this.quality.tier === 'performance' ? 32 : 44;
+    this.orbMesh = new THREE.Mesh(
+      this.trackGeo(new THREE.SphereGeometry(0.56, orbSegs, orbSegs)),
+      outerGlassMat
+    );
+    this.orbMesh.position.set(3.35, 1.82, -2.35);
     this.orbMesh.castShadow = true;
     this.scene.add(this.orbMesh);
 
-    // Kinetic brushed-bronze aperture rings orbiting the focal sphere
+    this.orbCoreMat = this.trackMat(
+      new THREE.MeshStandardMaterial({
+        color: '#FF7028',
+        emissive: '#FF4500',
+        emissiveIntensity: 1.65,
+        roughness: 0.32,
+        metalness: 0.12,
+      })
+    );
+    this.orbCoreMesh = new THREE.Mesh(
+      this.trackGeo(new THREE.SphereGeometry(0.27, 28, 28)),
+      this.orbCoreMat
+    );
+    this.orbCoreMesh.position.copy(this.orbMesh.position);
+    this.scene.add(this.orbCoreMesh);
+
+    // Precision brushed-bronze & gunmetal orbital rings
     this.apertureGroup = new THREE.Group();
     this.apertureGroup.position.copy(this.orbMesh.position);
-    const outerRing = new THREE.Mesh(new THREE.TorusGeometry(0.84, 0.024, 16, 64), bronzeMat);
+    const ringSegs = this.quality.tier === 'performance' ? 64 : 88;
+    const outerRing = new THREE.Mesh(
+      this.trackGeo(new THREE.TorusGeometry(0.84, 0.021, 20, ringSegs)),
+      bronzeMat
+    );
     outerRing.rotation.x = Math.PI * 0.28;
-    const innerRing = new THREE.Mesh(new THREE.TorusGeometry(0.72, 0.016, 12, 48), obsidianMat);
+    outerRing.castShadow = true;
+    const innerRing = new THREE.Mesh(
+      this.trackGeo(new THREE.TorusGeometry(0.71, 0.014, 16, 72)),
+      gunmetalMat
+    );
     innerRing.rotation.y = Math.PI * 0.35;
+    innerRing.castShadow = true;
     this.apertureGroup.add(outerRing, innerRing);
     this.scene.add(this.apertureGroup);
 
-    // Sculpted basalt & sandstone monolith blocks in foreground
-    const block1 = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.52, 0.85), obsidianMat);
-    block1.position.set(2.8, 0.24, 1.3);
+    // Foreground architectural monoliths (bevelled Nero Marquina bench + smooth travertine drum)
+    const block1 = new THREE.Mesh(
+      this.trackGeo(new RoundedBoxGeometry(1.22, 0.44, 0.86, 3, 0.045)),
+      darkMarbleMat
+    );
+    block1.position.set(2.85, 0.22, 1.35);
     block1.rotation.y = 0.42;
     block1.castShadow = true;
     block1.receiveShadow = true;
     this.scene.add(block1);
 
-    const block2 = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.56, 0.38, 6), sandstoneMat);
-    block2.position.set(4.1, 0.16, 2.3);
-    block2.rotation.y = 0.25;
+    const block2 = new THREE.Mesh(
+      this.trackGeo(new THREE.CylinderGeometry(0.46, 0.5, 0.36, 40)),
+      travertineMat
+    );
+    block2.position.set(4.15, 0.18, 2.35);
     block2.castShadow = true;
     block2.receiveShadow = true;
     this.scene.add(block2);
   }
 
-  private buildWater(): void {
-    this.waterMat = new THREE.ShaderMaterial({
-      vertexShader: WATER_VERTEX_SHADER,
-      fragmentShader: WATER_FRAGMENT_SHADER,
-      transparent: true,
-      uniforms: {
-        uTime: { value: 0 },
-        uBaseColor: { value: new THREE.Color('#191619') },
-        uSkyColor: { value: new THREE.Color('#8E7A70') },
-        uAccentColor: { value: new THREE.Color('#FF5500') },
-        uGalleryMix: { value: 0 },
-        uPointer: { value: new THREE.Vector2(0, 0) },
-      },
-    });
+  private buildFloor(): void {
+    const baseProps = {
+      color: this.floorDarkColor.clone(),
+      map: this.marbleMaps.map,
+      normalMap: this.marbleMaps.normalMap,
+      normalScale: new THREE.Vector2(0.32, 0.32),
+      roughnessMap: this.marbleMaps.roughnessMap,
+      roughness: 0.42,
+      metalness: 0.06,
+      envMapIntensity: 0.78,
+    };
 
-    const water = new THREE.Mesh(new THREE.PlaneGeometry(70, 70), this.waterMat);
-    water.rotation.x = -Math.PI / 2;
-    water.position.y = 0;
-    this.scene.add(water);
+    this.floorMat = this.trackMat(
+      this.quality.floorClearcoat > 0
+        ? new THREE.MeshPhysicalMaterial({
+            ...baseProps,
+            clearcoat: this.quality.floorClearcoat,
+            clearcoatRoughness: 0.26,
+          })
+        : new THREE.MeshStandardMaterial(baseProps)
+    );
+
+    const floor = new THREE.Mesh(this.trackGeo(new THREE.PlaneGeometry(76, 76)), this.floorMat);
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = 0;
+    floor.receiveShadow = true;
+    this.scene.add(floor);
   }
 
   private buildDivisionsWing(): void {
-    const pillarMat = new THREE.MeshStandardMaterial({
-      color: '#1E1C20',
-      roughness: 0.55,
-      metalness: 0.22,
-      bumpMap: this.mineralTex,
-      bumpScale: 0.01,
-    });
-    const ringMat = new THREE.MeshStandardMaterial({
-      color: '#FF5500',
-      emissive: '#FF5500',
-      emissiveIntensity: 0.42,
-      roughness: 0.32,
-      metalness: 0.68,
-    });
+    const pillarMat = this.trackMat(
+      new THREE.MeshStandardMaterial({
+        color: '#1E1C20',
+        map: this.marbleMaps.map,
+        normalMap: this.marbleMaps.normalMap,
+        normalScale: new THREE.Vector2(0.3, 0.3),
+        roughness: 0.46,
+        metalness: 0.18,
+      })
+    );
+    const ringMat = this.trackMat(
+      new THREE.MeshStandardMaterial({
+        color: '#D86A34',
+        emissive: '#FF5500',
+        emissiveIntensity: 0.36,
+        roughness: 0.28,
+        metalness: 0.85,
+      })
+    );
+
+    const sharedPillarGeo = this.trackGeo(new THREE.CylinderGeometry(0.28, 0.34, 3.2, 32));
+    const sharedRingGeo = this.trackGeo(new THREE.TorusGeometry(0.48, 0.028, 18, 56));
 
     const positions: [number, number][] = [
       [-6.5, -2.5],
@@ -478,12 +818,13 @@ export class WorldScene {
     ];
 
     positions.forEach(([x, z], idx) => {
-      const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 3.2, 24), pillarMat);
+      const pillar = new THREE.Mesh(sharedPillarGeo, pillarMat);
       pillar.position.set(x, 1.6, z);
       pillar.castShadow = true;
+      pillar.receiveShadow = true;
       this.scene.add(pillar);
 
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.48, 0.032, 16, 48), ringMat);
+      const ring = new THREE.Mesh(sharedRingGeo, ringMat);
       ring.position.set(x, 3.55 + idx * 0.15, z);
       ring.rotation.x = Math.PI * 0.32;
       this.scene.add(ring);
@@ -492,57 +833,54 @@ export class WorldScene {
   }
 
   private buildContactLounge(): void {
-    const loungeMat = new THREE.MeshStandardMaterial({
-      color: '#D5C7BC',
-      roughness: 0.82,
-      metalness: 0.04,
-      bumpMap: this.mineralTex,
-      bumpScale: 0.012,
-    });
-    const accentMat = new THREE.MeshStandardMaterial({
-      color: '#D9480F',
-      roughness: 0.44,
-      metalness: 0.25,
-    });
+    const loungeMat = this.trackMat(
+      new THREE.MeshStandardMaterial({
+        color: '#D5C7BC',
+        map: this.travertineMaps.map,
+        normalMap: this.travertineMaps.normalMap,
+        normalScale: new THREE.Vector2(0.45, 0.45),
+        roughness: 0.84,
+        metalness: 0.03,
+      })
+    );
+    const accentMat = this.trackMat(
+      new THREE.MeshStandardMaterial({
+        color: '#C25828',
+        roughness: 0.32,
+        metalness: 0.82,
+      })
+    );
 
+    // Instanced fluted colonnade (1 draw call instead of 12)
+    const fluteGeo = this.trackGeo(new THREE.CylinderGeometry(0.18, 0.18, 6.4, 20));
+    const flutes = new THREE.InstancedMesh(fluteGeo, loungeMat, 12);
+    flutes.castShadow = true;
+    flutes.receiveShadow = true;
+    const dummy = new THREE.Object3D();
     for (let i = 0; i < 12; i++) {
-      const flute = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 6.2, 16), loungeMat);
-      flute.position.set(6.8 + i * 0.36, 3.1, -4.6);
-      flute.castShadow = true;
-      flute.receiveShadow = true;
-      this.scene.add(flute);
+      dummy.position.set(6.8 + i * 0.36, 3.2, -4.6);
+      dummy.updateMatrix();
+      flutes.setMatrixAt(i, dummy.matrix);
     }
+    flutes.instanceMatrix.needsUpdate = true;
+    this.scene.add(flutes);
 
-    const plinth = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.32, 2.6), loungeMat);
+    const plinth = new THREE.Mesh(
+      this.trackGeo(new RoundedBoxGeometry(3.8, 0.32, 2.6, 2, 0.03)),
+      loungeMat
+    );
     plinth.position.set(8.8, 0.16, -2.1);
+    plinth.castShadow = true;
     plinth.receiveShadow = true;
     this.scene.add(plinth);
 
-    const sculpture = new THREE.Mesh(new THREE.TorusKnotGeometry(0.44, 0.13, 96, 20), accentMat);
+    const sculpture = new THREE.Mesh(
+      this.trackGeo(new THREE.TorusKnotGeometry(0.44, 0.12, 96, 20)),
+      accentMat
+    );
     sculpture.position.set(8.8, 1.1, -2.1);
     sculpture.castShadow = true;
     this.scene.add(sculpture);
-  }
-
-  private buildMotes(): void {
-    const count = 140;
-    const positions = new Float32Array(count * 3);
-    for (let i = 0; i < count; i++) {
-      positions[i * 3] = (Math.random() - 0.5) * 18;
-      positions[i * 3 + 1] = 0.5 + Math.random() * 5.0;
-      positions[i * 3 + 2] = (Math.random() - 0.5) * 14 - 1;
-    }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    const mat = new THREE.PointsMaterial({
-      color: '#FFE7D6',
-      size: 0.04,
-      transparent: true,
-      opacity: 0.48,
-      depthWrite: false,
-    });
-    this.motes = new THREE.Points(geo, mat);
-    this.scene.add(this.motes);
   }
 
   private getResponsivePreset(route: RouteId, aspect: number) {
@@ -550,22 +888,21 @@ export class WorldScene {
     if (aspect >= 1 || route !== 'index') {
       return base;
     }
-    // Portrait framing: subtly pan target toward the right kinetic aperture sculpture
-    // and widen FOV slightly without zooming out excessively
+    // Portrait framing: balance the central arch, stairs, and glass orb installation
     const portraitWeight = Math.min(1, 1 - aspect);
     return {
       ...base,
       position: [
-        base.position[0] + 0.75 * portraitWeight,
+        base.position[0] + 1.15 * portraitWeight,
         base.position[1],
-        base.position[2] + 0.55 * portraitWeight,
+        base.position[2] + 1.25 * portraitWeight,
       ] as [number, number, number],
       target: [
-        base.target[0] + 1.25 * portraitWeight,
+        base.target[0] + 1.85 * portraitWeight,
         base.target[1],
         base.target[2],
       ] as [number, number, number],
-      fov: Math.min(54, base.fov + 11 * portraitWeight),
+      fov: Math.min(56, base.fov + 12 * portraitWeight),
     };
   }
 
@@ -586,12 +923,12 @@ export class WorldScene {
     const targetSkyHorizon =
       route === 'projects'
         ? new THREE.Color('#F2EFEA')
-        : new THREE.Color('#423029');
+        : new THREE.Color('#4B372D');
 
     const targetSkyTop =
       route === 'projects'
         ? new THREE.Color('#DFDAD2')
-        : new THREE.Color('#0E0D10');
+        : new THREE.Color('#121014');
 
     const targetGallery = route === 'projects' ? 1 : 0;
     const dur = this.reducedMotion ? 0.01 : 1.35;
@@ -674,7 +1011,7 @@ export class WorldScene {
   };
 
   private animate = (): void => {
-    if (this.disposed) return;
+    if (this.disposed || document.hidden) return;
     this.rafId = requestAnimationFrame(this.animate);
 
     const dt = Math.min(this.clock.getDelta(), 0.05);
@@ -738,18 +1075,21 @@ export class WorldScene {
       this.scene.fog.color.copy(this.fogColor);
     }
 
-    this.waterMat.uniforms.uTime.value = t;
-    this.waterMat.uniforms.uGalleryMix.value = this.galleryMix.value;
-    this.waterMat.uniforms.uPointer.value.copy(this.smoothPointer);
-    this.orbMat.uniforms.uTime.value = t;
+    // Only update floor finish when galleryMix changes (zero per-frame work when idle)
+    if (Math.abs(this.galleryMix.value - this.lastGalleryMix) > 0.001) {
+      this.lastGalleryMix = this.galleryMix.value;
+      this.floorMat.color.copy(this.floorDarkColor).lerp(this.floorLightColor, this.galleryMix.value);
+      this.floorMat.roughness = THREE.MathUtils.lerp(0.42, 0.88, this.galleryMix.value);
+    }
 
     if (!this.reducedMotion) {
-      const bob = Math.sin(t * 0.85) * 0.055;
-      this.orbMesh.position.y = 1.78 + bob;
-      this.apertureGroup.position.y = 1.78 + bob;
+      const bob = Math.sin(t * 0.85) * 0.048;
+      this.orbMesh.position.y = 1.82 + bob;
+      this.orbCoreMesh.position.y = 1.82 + bob;
+      this.apertureGroup.position.y = 1.82 + bob;
       this.apertureGroup.rotation.z = t * 0.22;
       this.apertureGroup.rotation.y = Math.sin(t * 0.4) * 0.35;
-      this.motes.rotation.y = t * 0.018;
+      this.orbCoreMat.emissiveIntensity = 1.5 + Math.sin(t * 1.4) * 0.25;
       this.divisionRings.forEach((ring, i) => {
         ring.rotation.z = t * (0.35 + i * 0.14);
         ring.rotation.y = Math.sin(t * 0.55 + i) * 0.35;
@@ -764,9 +1104,15 @@ export class WorldScene {
     this.routeTween?.kill();
     cancelAnimationFrame(this.rafId);
     window.removeEventListener('resize', this.handleResize);
+    document.removeEventListener('visibilitychange', this.handleVisibilityChange);
     this.renderer.domElement.removeEventListener('webglcontextlost', this.handleContextLost);
     this.renderer.domElement.removeEventListener('webglcontextrestored', this.handleContextRestored);
-    this.mineralTex.dispose();
+    this.geometriesToDispose.forEach((g) => g.dispose());
+    this.materialsToDispose.forEach((m) => m.dispose());
+    this.envRenderTarget?.dispose();
+    this.travertineMaps.dispose();
+    this.marbleMaps.dispose();
+    this.lightShaftTex.dispose();
     this.renderer.dispose();
     if (this.renderer.domElement.parentNode === this.container) {
       this.container.removeChild(this.renderer.domElement);
