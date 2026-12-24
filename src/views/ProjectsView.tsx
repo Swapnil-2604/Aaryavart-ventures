@@ -145,45 +145,48 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
         <div className="projects-header">
           <h2 className="projects-title">Selected Projects</h2>
 
-          <div className="projects-collection-tabs" role="tablist" aria-label="Project Collection">
-            {(
-              [
-                { id: 'all', label: 'All Work' },
-                { id: 'client', label: 'Client Projects' },
-                { id: 'original', label: 'Original Productions' },
-              ] as { id: ProjectCollection | 'all'; label: string }[]
-            ).map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={collection === tab.id}
-                className={`collection-pill ${collection === tab.id ? 'is-active' : ''}`}
-                onClick={() => {
-                  audioEngine.playClick();
-                  setCollection(tab.id);
-                }}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
+          <div className="projects-filters">
+            <div className="projects-collection-tabs" role="tablist" aria-label="Project Collection">
+              {(
+                [
+                  { id: 'all', label: 'All Work' },
+                  { id: 'client', label: 'Client Projects' },
+                  { id: 'original', label: 'Original Productions' },
+                ] as { id: ProjectCollection | 'all'; label: string }[]
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={collection === tab.id}
+                  className={`collection-pill ${collection === tab.id ? 'is-active' : ''}`}
+                  onClick={() => {
+                    audioEngine.playClick();
+                    setCollection(tab.id);
+                  }}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
 
-          <div className="projects-filter-bar" role="group" aria-label="Filter by discipline">
-            {DISCIPLINES.map((d) => (
-              <button
-                key={d}
-                type="button"
-                className={`filter-pill ${discipline === d ? 'is-active' : ''}`}
-                onClick={() => {
-                  audioEngine.playClick();
-                  setDiscipline(d);
-                }}
-              >
-                <span>{d}</span>
-                <span className="filter-pill__count">{counts[d] ?? 0}</span>
-              </button>
-            ))}
+            <div className="projects-filter-bar" role="group" aria-label="Filter by discipline">
+              {DISCIPLINES.map((d) => (
+                <button
+                  key={d}
+                  type="button"
+                  aria-pressed={discipline === d}
+                  className={`filter-pill ${discipline === d ? 'is-active' : ''}`}
+                  onClick={() => {
+                    audioEngine.playClick();
+                    setDiscipline(d);
+                  }}
+                >
+                  <span>{d}</span>
+                  <span className="filter-pill__count">{counts[d] ?? 0}</span>
+                </button>
+              ))}
+            </div>
           </div>
         </div>
 

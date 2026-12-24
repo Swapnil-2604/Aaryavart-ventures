@@ -4,10 +4,11 @@ export interface PodcastShowcaseData {
   description: string;
   ctaLabel: string;
   defaultService: string;
-  videoUrl?: string;
-  posterImageUrl?: string;
-  posterAlt?: string;
-  logoUrl?: string;
+  outroVideoUrl: string;
+  outroLabel: string;
+  posterImageUrl: string;
+  posterAlt: string;
+  logoUrl: string;
 }
 
 export const PODCAST_SHOWCASE: PodcastShowcaseData = {
@@ -17,8 +18,9 @@ export const PODCAST_SHOWCASE: PodcastShowcaseData = {
     'Our own podcast, recorded in our studio. For startup entrepreneurs to promote their business, and for established business owners to share their struggles and USP to inspire the next founder.',
   ctaLabel: 'Book a podcast session',
   defaultService: 'Photography & Video Production',
-  videoUrl: undefined,
-  posterImageUrl: '/assets/podcast/podcast-session.jpg',
-  posterAlt: 'POS – Piece of Stories studio podcast recording session',
+  outroVideoUrl: '/assets/podcast/studio-outro.mp4',
+  outroLabel: 'STUDIO BRANDED OUTRO · POS',
+  posterImageUrl: '/assets/podcast/pos-backdrop.jpg',
+  posterAlt: 'POS – Piece of Stories Podcast official keyframe',
   logoUrl: '/assets/podcast/podcast-pos-logo.png',
 };

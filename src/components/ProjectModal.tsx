@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { MOTION } from '../config/motion';
 import type { ProjectItem } from '../data/projects';
@@ -30,6 +30,11 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
   const wasOpenRef = useRef(false);
+  const [videoLoading, setVideoLoading] = useState(false);
+
+  useEffect(() => {
+    setVideoLoading(Boolean(project?.videoPreviewUrl));
+  }, [project?.id, project?.videoPreviewUrl]);
 
   // Capture opener on open; restore focus on close
   useEffect(() => {
@@ -162,8 +167,37 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
       </header>
 
       <div className="project-modal__body">
-        <div className="project-modal__hero-visual">
-          <ProjectArtwork project={project} sizes="(max-width: 768px) 100vw, 1180px" />
+        <div
+          className={`project-modal__hero-visual${
+            project.videoAspect === '9/16' ? ' is-vertical-video' : ''
+          }`}
+        >
+          {project.videoPreviewUrl ? (
+            <div className="project-modal__video-stage">
+              {videoLoading && (
+                <span className="project-modal__video-loading" role="status">
+                  Loading video…
+                </span>
+              )}
+              <video
+                key={project.videoPreviewUrl}
+                src={project.videoPreviewUrl}
+                poster={project.coverImage}
+                controls
+                muted
+                playsInline
+                preload="metadata"
+                className={`project-modal__video${
+                  project.videoAspect === '9/16' ? ' is-vertical' : ''
+                }`}
+                onLoadedData={() => setVideoLoading(false)}
+                onCanPlay={() => setVideoLoading(false)}
+                onError={() => setVideoLoading(false)}
+              />
+            </div>
+          ) : (
+            <ProjectArtwork project={project} sizes="(max-width: 768px) 100vw, 1180px" />
+          )}
           <div className="project-modal__hero-scrim" aria-hidden="true" />
           <div className="project-modal__hero-meta">
             {project.isPlaceholder && (

@@ -29,8 +29,8 @@ export interface CameraPreset {
 
 export const CAMERA_PRESETS: Record<RouteId, CameraPreset> = {
   index: {
-    position: [0, 1.55, 7.6],
-    target: [0, 1.35, -1.5],
+    position: [0, 2.05, 8.2],
+    target: [0, 1.98, -1.5],
     fov: 44,
     ambientTone: 'courtyard',
   },

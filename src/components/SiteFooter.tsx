@@ -53,8 +53,11 @@ export const SiteFooter: React.FC<SiteFooterProps> = ({ onNavigate, onScrollToAb
             {CONTACT_INFO.email}
           </a>
           <a href={CONTACT_INFO.phoneHref} className="site-footer__phone">
-            {CONTACT_INFO.phoneDisplay} · {CONTACT_INFO.hours}
+            {CONTACT_INFO.phoneDisplay}
           </a>
+          <span className="site-footer__copy">
+            Studio Hours · {CONTACT_INFO.hours}
+          </span>
           <span className="site-footer__copy">
             Pimple Saudagar, Pune · ©2026 Aaryavart Ventures. All rights reserved.
           </span>

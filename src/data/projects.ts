@@ -58,6 +58,8 @@ export interface ProjectItem {
   coverFit?: 'cover' | 'contain';
   galleryImages?: ProjectGalleryItem[];
   videoPreviewUrl?: string;
+  videoAspect?: '9/16' | '16/9';
+  videoDuration?: string;
   externalUrl?: string;
   credits?: ProjectCredit[];
   productionNotes: string;
@@ -192,7 +194,7 @@ export const PROJECTS: ProjectItem[] = [
     year: '2025',
     isPlaceholder: false,
     palette: ['#1B1615', '#FF6A1A', '#3A2E2A'],
-    aspectLabel: 'PHOTO SHOOT · PORTFOLIO',
+    aspectLabel: 'SHOOT · PORTFOLIO',
     coverImage: '/assets/work/model-bridal.jpg',
     galleryImages: [
       { src: '/assets/work/model-gold.jpg', alt: 'Gold jewellery and bridal model portrait' },
@@ -349,5 +351,107 @@ export const PROJECTS: ProjectItem[] = [
     },
     servicesDelivered: ['Podcast Setup – POS', 'Multi-Camera Recording', 'Episode Post-Production'],
     productionNotes: 'Genuine podcast session photography from Aaryavart Ventures studio.',
+  },
+  {
+    id: 'client-cerebral-shadows',
+    slug: 'the-cerebral-shadows-outro',
+    title: 'The Cerebral Shadows',
+    collection: 'client',
+    discipline: 'Films',
+    categories: ['Films', 'Branding'],
+    ownershipType: 'Client Commission',
+    motif: 'cinema',
+    subtitle: '9:16 Logo Reveal & Branded Outro',
+    shortDescription:
+      'Metallic pen-and-microphone emblem animation and vertical 9:16 branded outro for The Cerebral Shadows — "Understand the Mind. Transform Your Life."',
+    year: '2025',
+    isPlaceholder: false,
+    palette: ['#111214', '#C8C5BE', '#232428'],
+    aspectLabel: 'CLIENT · 9:16 REEL',
+    coverImage: '/assets/work/videos/cerebral-shadows-poster.webp',
+    coverFit: 'contain',
+    videoPreviewUrl: '/assets/work/videos/cerebral-shadows-outro.mp4',
+    videoAspect: '9/16',
+    videoDuration: '0:08',
+    caseStudy: {
+      overview:
+        'Vertical 9:16 logo reveal and closing card produced for The Cerebral Shadows.',
+      challenge:
+        'Create a tactile metallic emblem animation that transitions smoothly from macro detail to the full mark.',
+      creativeDirection:
+        'Dark textured obsidian backdrop with silver-chrome fountain pen nib and vintage microphone reveals.',
+      execution:
+        'Delivered in 1080×1920 vertical master format with restrained typography and clean outro pacing.',
+    },
+    servicesDelivered: ['3D Logo Animation', 'Motion Graphics', 'Vertical 9:16 Mastering'],
+    productionNotes: 'Authentic 1080×1920 client outro video (7.59s).',
+  },
+  {
+    id: 'client-desai-dental-reel',
+    slug: 'desai-dental-clinic-reel',
+    title: 'Desai Dental Clinic',
+    collection: 'client',
+    discipline: 'Marketing',
+    categories: ['Campaigns', 'Films'],
+    ownershipType: 'Client Commission',
+    motif: 'campaign',
+    subtitle: '9:16 Promotional Clinic Reel & Outro',
+    shortDescription:
+      'Vertical 9:16 promotional reel and closing card for Desai Dental Clinic — "Care Today for Brighter Tomorrow."',
+    year: '2025',
+    isPlaceholder: false,
+    palette: ['#121820', '#2E7DD1', '#1D2938'],
+    aspectLabel: 'CLIENT · 9:16 REEL',
+    coverImage: '/assets/work/videos/desai-dental-poster.webp',
+    coverFit: 'contain',
+    videoPreviewUrl: '/assets/work/videos/desai-dental-outro.mp4',
+    videoAspect: '9/16',
+    videoDuration: '0:09',
+    caseStudy: {
+      overview:
+        'Vertical 9:16 promotional closing card highlighting Desai Dental Clinic services and appointment booking.',
+      challenge:
+        'Communicate clinic trust, hygiene pillars, and booking contact clearly within an 8.5-second vertical outro.',
+      creativeDirection:
+        'Bright clinical backdrop paired with an animated mascot character and clean service badges.',
+      execution:
+        'Delivered as a 1080×1920 vertical social video asset tailored for Instagram Reels and Shorts.',
+    },
+    servicesDelivered: ['Promotional Video', 'Motion Design', 'Social Media Reel'],
+    productionNotes: 'Authentic 1080×1920 client promo video (8.50s).',
+  },
+  {
+    id: 'client-stylesplash-reel',
+    slug: 'stylesplash-logo-reveal',
+    title: 'Stylesplash',
+    collection: 'client',
+    discipline: 'Films',
+    categories: ['Branding', 'Films'],
+    ownershipType: 'Client Commission',
+    motif: 'campaign',
+    subtitle: '9:16 Silk Logo Reveal & Outro',
+    shortDescription:
+      'Vertical 9:16 champagne-silk logo reveal animation for Stylesplash — "Feel Comfort, Feel Beautiful."',
+    year: '2025',
+    isPlaceholder: false,
+    palette: ['#1E1612', '#C98A6B', '#33241D'],
+    aspectLabel: 'CLIENT · 9:16 REEL',
+    coverImage: '/assets/work/videos/stylesplash-poster.webp',
+    coverFit: 'contain',
+    videoPreviewUrl: '/assets/work/videos/stylesplash-outro.mp4',
+    videoAspect: '9/16',
+    videoDuration: '0:08',
+    caseStudy: {
+      overview:
+        'Vertical 9:16 brand-film outro and logo reveal created for Stylesplash.',
+      challenge:
+        'Reflect the brand’s fashion silhouette and copper-rose identity in a fluid 8-second reveal.',
+      creativeDirection:
+        'Warm champagne silk sweep uncovering the Stylesplash wordmark and tagline.',
+      execution:
+        'Finished at 1080×1920 vertical resolution for campaign reels and brand sign-offs.',
+    },
+    servicesDelivered: ['Brand Motion Identity', 'Logo Reveal Animation', 'Vertical 9:16 Mastering'],
+    productionNotes: 'Authentic 1080×1920 client logo reveal video (7.93s).',
   },
 ];

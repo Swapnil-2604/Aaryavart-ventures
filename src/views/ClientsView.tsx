@@ -12,10 +12,9 @@ interface ClientsViewProps {
 
 export const ClientsView: React.FC<ClientsViewProps> = ({ reducedMotion }) => {
   const sectionRef = useRef<HTMLElement>(null);
-  const approvedClients = CLIENT_LOGOS.filter((c) => !c.isPlaceholder && Boolean(c.logoSrc));
 
   useEffect(() => {
-    if (approvedClients.length === 0 || reducedMotion || !sectionRef.current) return;
+    if (CLIENT_LOGOS.length === 0 || reducedMotion || !sectionRef.current) return;
     const ctx = gsap.context(() => {
       gsap.from('.clients-reveal', {
         y: MOTION.revealDistance,
@@ -33,7 +32,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({ reducedMotion }) => {
     return () => ctx.revert();
   }, [reducedMotion]);
 
-  if (approvedClients.length === 0) {
+  if (CLIENT_LOGOS.length === 0) {
     return null;
   }
 
@@ -46,12 +45,17 @@ export const ClientsView: React.FC<ClientsViewProps> = ({ reducedMotion }) => {
       data-no-drag="true"
     >
       <div className="clients-inner">
-        <p className="clients-eyebrow clients-reveal">OUR CLIENTS</p>
-        <h2 className="clients-heading clients-reveal">Brands we have made work for.</h2>
+        <div className="clients-header clients-reveal">
+          <p className="clients-eyebrow">OUR CLIENTS</p>
+          <h2 className="clients-heading">Brands we have made work for.</h2>
+        </div>
 
         <ul className="clients-grid clients-reveal">
-          {approvedClients.map((client) => (
-            <li key={client.id} className="client-logo-card">
+          {CLIENT_LOGOS.map((client) => (
+            <li
+              key={client.id}
+              className={`client-logo-card client-logo-card--${client.aspect}`}
+            >
               <img
                 src={client.logoSrc}
                 alt={client.alt}
@@ -66,4 +70,3 @@ export const ClientsView: React.FC<ClientsViewProps> = ({ reducedMotion }) => {
     </section>
   );
 };
-

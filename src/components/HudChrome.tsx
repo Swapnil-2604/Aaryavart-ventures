@@ -149,10 +149,7 @@ export const HudChrome: React.FC<HudChromeProps> = ({
           >
             Original Productions
           </button>
-        </div>
 
-        <div className="hud-footer__center">
-          <span className="hud-world-label">AARYAVART</span>
           <button
             type="button"
             className="hud-circle-btn hud-world-btn"
@@ -161,13 +158,12 @@ export const HudChrome: React.FC<HudChromeProps> = ({
             aria-label="Explore Divisions"
             title="Explore Divisions"
           >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
               <circle cx="12" cy="12" r="9" />
               <ellipse cx="12" cy="12" rx="4.2" ry="9" />
               <line x1="3" y1="12" x2="21" y2="12" />
             </svg>
           </button>
-          <span className="hud-world-label">WORLD</span>
         </div>
 
         <div className="hud-footer__right">

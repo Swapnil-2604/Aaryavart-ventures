@@ -8,8 +8,6 @@ import { getProjectSlugFromSearch, pathToRoute, routeToPath } from './config/rou
 import type { ProjectCollection, ProjectDiscipline, ProjectItem } from './data/projects';
 import { PROJECTS } from './data/projects';
 import { audioEngine } from './engine/AudioEngine';
-import { WorldScene } from './engine/WorldScene';
-import { usePointer } from './hooks/usePointer';
 import { useReducedMotion } from './hooks/useReducedMotion';
 import { CustomCursor } from './components/CustomCursor';
 import { HudChrome } from './components/HudChrome';
@@ -50,12 +48,9 @@ const SECTION_IDS: Record<RouteId, string> = {
 };
 
 export const App: React.FC = () => {
-  const glContainerRef = useRef<HTMLDivElement>(null);
-  const worldRef = useRef<WorldScene | null>(null);
   const lenisRef = useRef<Lenis | null>(null);
   const reducedMotion = useReducedMotion();
 
-  const [hasInteracted, setHasInteracted] = useState(false);
   const [activeSection, setActiveSection] = useState<RouteId>(() =>
     typeof window !== 'undefined' ? pathToRoute(window.location.pathname) : 'index'
   );
@@ -66,39 +61,11 @@ export const App: React.FC = () => {
   const [contactService, setContactService] = useState<string>('Digital Marketing');
   const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(resolveInitialProject);
 
-  const handleDragSuccess = useCallback(() => {
-    setHasInteracted(true);
-  }, []);
-
-  const pointerRef = usePointer(handleDragSuccess);
-
-  // Initialize persistent 3D WebGL world immediately behind Hero
-  useEffect(() => {
-    const container = glContainerRef.current;
-    if (!container) return;
-
-    const world = new WorldScene(container, pointerRef, reducedMotion);
-    worldRef.current = world;
-    const initialRoute = pathToRoute(window.location.pathname);
-    if (initialRoute !== 'index') {
-      world.setRoute(initialRoute);
-    }
-
-    return () => {
-      world.dispose();
-      worldRef.current = null;
-    };
-  }, [pointerRef]);
-
   useEffect(() => {
     return () => {
       audioEngine.dispose();
     };
   }, []);
-
-  useEffect(() => {
-    worldRef.current?.setReducedMotion(reducedMotion);
-  }, [reducedMotion]);
 
   // Window-level Lenis smooth scrolling synced with GSAP ScrollTrigger
   useEffect(() => {
@@ -214,9 +181,8 @@ export const App: React.FC = () => {
     return () => observer.disconnect();
   }, []);
 
-  // Sync 3D camera atmosphere and dynamic SEO metadata to active visible section
+  // Sync dynamic SEO metadata to active visible section
   useEffect(() => {
-    worldRef.current?.setRoute(activeSection);
 
     const metaMap: Record<RouteId, { title: string; desc: string }> = {
       index: {
@@ -332,7 +298,6 @@ export const App: React.FC = () => {
 
   return (
     <div className={`app-shell route-${activeSection}`}>
-      <div ref={glContainerRef} id="gl-container" aria-hidden="true" />
       <div className="film-grain" aria-hidden="true" />
 
       <CustomCursor reducedMotion={reducedMotion} currentRoute={activeSection} />
@@ -352,7 +317,6 @@ export const App: React.FC = () => {
         <HomeView
           onNavigate={handleNavigate}
           reducedMotion={reducedMotion}
-          hasInteracted={hasInteracted}
         />
 
         <AboutView

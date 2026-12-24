@@ -5,7 +5,7 @@ export interface AboutReason {
 }
 
 export const ABOUT_CONTENT = {
-  eyebrow: 'ABOUT US · FILM & ADVERTISEMENT STUDIO',
+  eyebrow: 'ABOUT · FILM & AD STUDIO',
   headlineSerif: 'A production house,',
   headlineSans: 'not a middleman.',
   summary:

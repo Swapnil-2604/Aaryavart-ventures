@@ -133,9 +133,11 @@ export const ProjectArtwork: React.FC<ProjectArtworkProps> = ({
     }
   };
 
+  const isVerticalVideo = project.videoAspect === '9/16';
+
   return (
     <div
-      className={`project-artwork ${isHovered ? 'is-hovered' : ''}`}
+      className={`project-artwork ${isVerticalVideo ? 'project-artwork--vertical' : ''} ${isHovered ? 'is-hovered' : ''}`}
       style={{
         background: `radial-gradient(circle at ${lighting.glowPos}, ${project.palette[1]}5c, transparent 58%), linear-gradient(${lighting.angle}, ${project.palette[0]} 0%, ${project.palette[2]} 100%)`,
       }}
@@ -162,8 +164,14 @@ export const ProjectArtwork: React.FC<ProjectArtworkProps> = ({
           loop
           playsInline
           preload="metadata"
-          className="project-artwork__video"
+          className={`project-artwork__video${isVerticalVideo ? ' is-contain' : ''}`}
         />
+      )}
+
+      {project.videoPreviewUrl && (
+        <span className="project-artwork__play-badge" aria-hidden="true">
+          ▶ {project.videoDuration ?? 'REEL'}
+        </span>
       )}
 
       {!project.coverImage && renderMotifSvg()}
